@@ -1,6 +1,7 @@
 // =====================================================================
 // app.js — 화면 동작. game.js의 규칙 함수를 불러서 테이블을 진행합니다.
 // 2단계: 여러 손(스플릿), 더블다운, 인슈어런스/이븐머니
+// 3단계: 전략 코치(힌트 / 틀렸을 때 알려주기 / 끄기)와 기본 전략표 화면
 // =====================================================================
 (() => {
   const rules = { ...BJ.DEFAULT_RULES };
@@ -14,13 +15,19 @@
     catch { return {}; }
   }
   function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ bankroll, lastBet }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ bankroll, lastBet, coachMode }));
   }
 
   // ---------- 게임 상태 ----------
   const saved = loadState();
   let bankroll = typeof saved.bankroll === 'number' ? saved.bankroll : rules.startingBankroll;
   let lastBet = saved.lastBet || 0;
+
+  // 코치 모드: hint(선택 전에 힌트 버튼) | mistakes(틀렸을 때만 알려줌, 기본값) | off(실전처럼)
+  const COACH_MODES = ['mistakes', 'hint', 'off'];
+  const COACH_LABELS = { mistakes: 'Coach: Mistakes', hint: 'Coach: Hints', off: 'Coach: Off' };
+  let coachMode = COACH_MODES.includes(saved.coachMode) ? saved.coachMode : 'mistakes';
+  let roundDecisions = [];     // 이번 판의 선택 기록 {situation, recommended, chosen, correct} (4단계 통계에서 사용)
 
   let shoe = BJ.createShoe(rules);
   let bet = 0;                 // 베팅 단계에서 쌓는 금액
@@ -45,6 +52,10 @@
     hitBtn: $('hit-btn'), standBtn: $('stand-btn'), doubleBtn: $('double-btn'), splitBtn: $('split-btn'),
     insuranceBtn: $('insurance-btn'), noInsuranceBtn: $('no-insurance-btn'), insuranceTitle: $('insurance-title'),
     nextBtn: $('next-btn'),
+    coach: $('coach'), coachTitle: $('coach-title'), coachText: $('coach-text'),
+    hintBtn: $('hint-btn'), insuranceHintBtn: $('insurance-hint-btn'),
+    chartBtn: $('chart-btn'), coachBtn: $('coach-btn'),
+    chartView: $('chart-view'), chartRules: $('chart-rules'), chartTables: $('chart-tables'), chartLegend: $('chart-legend'), chartCloseBtn: $('chart-close-btn'),
   };
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -144,6 +155,11 @@
     el.panelInsurance.classList.toggle('hidden', phase !== 'insurance');
     el.panelResult.classList.toggle('hidden', phase !== 'result');
 
+    el.coachBtn.textContent = COACH_LABELS[coachMode];
+    el.hintBtn.classList.toggle('hidden', coachMode !== 'hint');
+    el.hintBtn.disabled = phase !== 'player';
+    el.insuranceHintBtn.classList.toggle('hidden', coachMode !== 'hint');
+
     if (phase === 'betting') renderBetting();
     if (phase === 'player' || phase === 'busy') renderActions();
   }
@@ -181,6 +197,48 @@
 
   function setMessage(text) { el.message.textContent = text; }
 
+  // ---------- 전략 코치 ----------
+  function showCoach(kind, title, text) {
+    el.coach.className = `coach ${kind}`;
+    el.coachTitle.textContent = title;
+    el.coachText.textContent = text;
+  }
+  function hideCoach() { el.coach.className = 'coach hidden'; }
+
+  function recommendNow() {
+    return STRATEGY.recommend(currentHand(), dealerCards[0], hands.length, bankroll, rules);
+  }
+
+  // 플레이어가 고른 행동을 기본 전략과 비교. 틀렸으면(코치가 켜져 있을 때) 알려줌
+  function checkDecision(chosen) {
+    if (phase !== 'player' || !currentHand() || !dealerCards[0]) return;
+    const rec = recommendNow();
+    const correct = rec.action === chosen;
+    roundDecisions.push({ situation: rec.situation, recommended: rec.action, chosen, correct });
+    if (coachMode === 'off') return;
+    if (correct) hideCoach();
+    else showCoach('bad', `Basic strategy: ${STRATEGY.ACTION_NAMES[rec.action]} (${rec.situation})`, rec.reason);
+  }
+
+  function showHint() {
+    if (phase !== 'player') return;
+    const rec = recommendNow();
+    showCoach('hint', `${STRATEGY.ACTION_NAMES[rec.action]} — ${rec.situation}`, rec.reason);
+  }
+
+  function showInsuranceHint() {
+    if (phase !== 'insurance') return;
+    const playerBJ = BJ.isBlackjack(hands[0].cards);
+    showCoach('hint', playerBJ ? 'Decline even money' : 'Decline insurance', STRATEGY.insuranceAdvice(playerBJ, rules));
+  }
+
+  function cycleCoachMode() {
+    coachMode = COACH_MODES[(COACH_MODES.indexOf(coachMode) + 1) % COACH_MODES.length];
+    saveState();
+    if (coachMode !== 'hint') hideCoach();
+    render();
+  }
+
   // ---------- 진행 ----------
   async function dealTo(cards) {
     cards.push(BJ.drawCard(shoe));
@@ -208,6 +266,8 @@
     holeHidden = true;
     insuranceBet = 0;
     evenMoney = false;
+    roundDecisions = [];
+    hideCoach();
     clearTable();
     render();
     setMessage('Dealing…');
@@ -237,6 +297,13 @@
     if (phase !== 'insurance') return;
     phase = 'busy';
     const playerBJ = BJ.isBlackjack(hands[0].cards);
+    // 기본 전략은 인슈어런스/이븐머니를 항상 거절. 받았으면 코치가 알려줌
+    roundDecisions.push({ situation: playerBJ ? 'Even money offer' : 'Insurance offer', recommended: 'decline', chosen: take ? 'take' : 'decline', correct: !take });
+    if (take && coachMode !== 'off') {
+      showCoach('bad', playerBJ ? 'Basic strategy: decline even money' : 'Basic strategy: decline insurance', STRATEGY.insuranceAdvice(playerBJ, rules));
+    } else if (coachMode === 'hint') {
+      hideCoach();
+    }
     if (take && playerBJ) {
       evenMoney = true;
       setMessage('Even money taken');
@@ -277,6 +344,7 @@
   async function hit() {
     const hand = currentHand();
     if (phase !== 'player' || !BJ.availableActions(hand, hands.length, bankroll, rules).hit) return;
+    checkDecision('hit');
     phase = 'busy';
     render();
     await dealTo(hand.cards);
@@ -293,6 +361,7 @@
 
   async function stand() {
     if (phase !== 'player') return;
+    checkDecision('stand');
     phase = 'busy';
     currentHand().done = true;
     render();
@@ -302,6 +371,7 @@
   async function doubleDown() {
     const hand = currentHand();
     if (phase !== 'player' || !BJ.availableActions(hand, hands.length, bankroll, rules).double) return;
+    checkDecision('double');
     phase = 'busy';
     bankroll -= hand.bet;
     hand.bet *= 2;
@@ -321,6 +391,7 @@
   async function split() {
     const hand = currentHand();
     if (phase !== 'player' || !BJ.availableActions(hand, hands.length, bankroll, rules).split) return;
+    checkDecision('split');
     phase = 'busy';
     const aces = hand.cards[0].rank === 'A';
     const newHand = BJ.makeHand([hand.cards.pop()], hand.bet, { fromSplit: true, splitAces: aces });
@@ -463,6 +534,72 @@
     render();
   }
 
+  // ---------- 기본 전략표 화면 ----------
+  const CODE_CLASS = { H: 'h', S: 's', Dh: 'd', Ds: 'd', P: 'p', Rh: 'r', Rs: 'r', Rp: 'r' };
+  const CODE_LEGEND = {
+    H: 'Hit', S: 'Stand', Dh: 'Double, else hit', Ds: 'Double, else stand', P: 'Split',
+    Rh: 'Surrender, else hit', Rs: 'Surrender, else stand', Rp: 'Surrender, else split',
+  };
+
+  // 같은 내용이 이어지는 줄은 "4–8"처럼 한 줄로 합침
+  function mergeRows(table, keys) {
+    const rows = [];
+    for (const key of keys) {
+      const codes = table[key].map((c) => STRATEGY.displayCode(c, rules));
+      const last = rows[rows.length - 1];
+      if (last && last.codes.join() === codes.join()) { last.to = key; last.keys.push(key); }
+      else rows.push({ from: key, to: key, keys: [key], codes });
+    }
+    return rows;
+  }
+
+  function chartTable(title, table, keys, labelFor, nowKey, plusLast = false) {
+    const used = new Set();
+    let html = `<h3>${title}</h3><table class="chart"><thead><tr><th></th>${STRATEGY.UP.map((u) => `<th>${u}</th>`).join('')}</tr></thead><tbody>`;
+    const lastKey = keys[keys.length - 1];
+    for (const row of mergeRows(table, keys)) {
+      // 마지막 줄까지 같은 내용이면 "17+" 처럼 표시
+      const label = row.from === row.to ? labelFor(row.from)
+        : row.to === lastKey && plusLast ? `${labelFor(row.from)}+`
+        : `${labelFor(row.from)}–${labelFor(row.to)}`;
+      const isNowRow = nowKey && row.keys.includes(nowKey.row);
+      html += `<tr><th class="row-label">${label}</th>`;
+      row.codes.forEach((code, i) => {
+        used.add(code);
+        const now = isNowRow && i === nowKey.up ? ' now' : '';
+        html += `<td class="c-${CODE_CLASS[code]}${now}">${code}</td>`;
+      });
+      html += '</tr>';
+    }
+    return { html: html + '</tbody></table>', used };
+  }
+
+  function openChart() {
+    const chart = STRATEGY.chartFor(rules);
+    el.chartRules.textContent = STRATEGY.describeRules(rules);
+
+    // 지금 플레이 중이면 현재 상황의 칸을 표시
+    let now = null;
+    if (phase === 'player' && currentHand() && dealerCards[0]) {
+      const info = STRATEGY.classify(currentHand().cards);
+      const up = STRATEGY.UP.indexOf(dealerCards[0].rank === 'A' ? 'A' : String(BJ.cardValue(dealerCards[0])));
+      if (chart[info.section][info.row]) now = { section: info.section, row: info.row, up };
+    }
+    const nowIn = (section) => (now && now.section === section ? now : null);
+
+    const range = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => String(lo + i));
+    const hard = chartTable('Hard totals', chart.hard, range(5, 21), (k) => k, nowIn('hard'), true);
+    const soft = chartTable('Soft totals (ace counted as 11)', chart.soft, range(13, 21), (k) => `A,${k - 11}`, nowIn('soft'), true);
+    const pairs = chartTable('Pairs', chart.pairs, [...range(2, 10), 'A'], (k) => `${k},${k}`, nowIn('pairs'));
+    el.chartTables.innerHTML = hard.html + soft.html + pairs.html;
+
+    const used = new Set([...hard.used, ...soft.used, ...pairs.used]);
+    el.chartLegend.innerHTML = Object.keys(CODE_LEGEND).filter((c) => used.has(c))
+      .map((c) => `<div><span class="key c-${CODE_CLASS[c]}">${c}</span>${CODE_LEGEND[c]}</div>`).join('');
+    el.chartView.classList.remove('hidden');
+  }
+  function closeChart() { el.chartView.classList.add('hidden'); }
+
   // ---------- 버튼 연결 ----------
   for (const chip of el.chips) chip.addEventListener('click', () => addChip(Number(chip.dataset.value)));
   el.clearBtn.addEventListener('click', clearBet);
@@ -476,6 +613,12 @@
   el.insuranceBtn.addEventListener('click', () => afterInsurance(true));
   el.noInsuranceBtn.addEventListener('click', () => afterInsurance(false));
   el.nextBtn.addEventListener('click', nextRound);
+  el.hintBtn.addEventListener('click', showHint);
+  el.insuranceHintBtn.addEventListener('click', showInsuranceHint);
+  el.coachBtn.addEventListener('click', cycleCoachMode);
+  el.chartBtn.addEventListener('click', openChart);
+  el.chartCloseBtn.addEventListener('click', closeChart);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeChart(); });
 
   // 테스트용: 주소 뒤에 ?debug 를 붙이면 다음에 나올 카드를 정할 수 있음
   // 예: __rig('8♠','A♦','8♥','K♣')  → 플레이어 8, 딜러 A, 플레이어 8, 딜러 K 순서
@@ -485,6 +628,7 @@
       shoe.cards.splice(shoe.next, 0, ...cards);
       return `${cards.length} cards rigged`;
     };
+    window.__decisions = () => roundDecisions;
   }
 
   render();

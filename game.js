@@ -11,7 +11,7 @@ const BJ = (() => {
   const DEFAULT_RULES = {
     decks: 6,
     penetration: 0.75,        // 슈의 75%를 쓰면 다시 섞기
-    dealerHitsSoft17: true,   // 딜러가 소프트 17에서 히트
+    dealerHitsSoft17: false,  // 딜러가 소프트 17에서 스탠드 (S17, Cache Creek 공식 규칙). true면 히트(H17)
     blackjackPayout: 1.5,     // 3:2 지급
     minBet: 15,
     maxBet: 500,
@@ -20,6 +20,7 @@ const BJ = (() => {
     maxSplits: 3,             // 최대 3번 스플릿 = 최대 4손
     splitAcesOneCard: true,   // 에이스 스플릿 후 카드 한 장만
     resplitAces: true,        // 에이스를 다시 스플릿할 수 있는지
+    surrender: false,         // 서렌더(처음 두 장에서 베팅 절반만 잃고 포기) 허용 여부
   };
 
   // ---------- 카드 ----------
@@ -172,10 +173,12 @@ const BJ = (() => {
 
     if (oneCardOnly) {
       // 에이스 스플릿 후에는 카드 한 장만: 다시 스플릿하거나 스탠드만 가능
-      return { hit: false, stand: true, double: false, split };
+      return { hit: false, stand: true, double: false, split, surrender: false };
     }
     const double = twoCards && afford && (!hand.fromSplit || rules.doubleAfterSplit);
-    return { hit: true, stand: true, double, split };
+    // 서렌더는 규칙이 허용할 때, 스플릿하지 않은 처음 두 장에서만
+    const surrender = !!rules.surrender && twoCards && !hand.fromSplit && handCount === 1;
+    return { hit: true, stand: true, double, split, surrender };
   }
 
   // 인슈어런스 최대 금액 = 베팅의 절반

@@ -18,7 +18,8 @@
   const c = (rank, suit = '♠') => ({ rank, suit });
   const hand = (...ranks) => ranks.map((r) => c(r));
   const R = BJ.DEFAULT_RULES;
-  const S17 = { ...R, dealerHitsSoft17: false };
+  const S17 = R;                                   // 기본값이 S17
+  const H17 = { ...R, dealerHitsSoft17: true };
 
   // ---------- 카드 값 ----------
   test('에이스는 11, 그림 카드는 10, 숫자 카드는 숫자 그대로', () => {
@@ -68,9 +69,11 @@
     assertEqual(BJ.dealerShouldHit(hand('10', '7'), R), false);
     assertEqual(BJ.dealerShouldHit(hand('10', '10'), R), false);
   });
-  test('소프트 17: H17 규칙이면 히트, S17 규칙이면 스탠드', () => {
-    assertEqual(BJ.dealerShouldHit(hand('A', '6'), R), true);
+  test('소프트 17: S17(기본값)이면 스탠드, H17 규칙이면 히트', () => {
     assertEqual(BJ.dealerShouldHit(hand('A', '6'), S17), false);
+    assertEqual(BJ.dealerShouldHit(hand('A', '6'), H17), true);
+    assertEqual(BJ.dealerShouldHit(hand('A', '2', '4'), S17), false);   // 세 장 소프트 17도 같음
+    assertEqual(BJ.dealerShouldHit(hand('A', '2', '4'), H17), true);
   });
   test('딜러는 소프트 18에서 스탠드', () => assertEqual(BJ.dealerShouldHit(hand('A', '7'), R), false));
   test('딜러가 정해진 순서의 카드를 받아 21에서 멈춤', () => {
@@ -163,7 +166,7 @@
   // ---------- 할 수 있는 행동 ----------
   const H = (cards, bet = 25, extra = {}) => BJ.makeHand(cards, bet, extra);
   test('처음 두 장: 히트/스탠드/더블 가능, 페어가 아니면 스플릿 불가', () => {
-    assertEqual(BJ.availableActions(H(hand('6', '5')), 1, 275, R), { hit: true, stand: true, double: true, split: false });
+    assertEqual(BJ.availableActions(H(hand('6', '5')), 1, 275, R), { hit: true, stand: true, double: true, split: false, surrender: false });
   });
   test('페어면 스플릿 가능', () => {
     assertEqual(BJ.availableActions(H(hand('8', '8')), 1, 275, R).split, true);
@@ -190,12 +193,20 @@
   });
   test('에이스 스플릿 후에는 카드 한 장만: 히트/더블 불가, 스탠드만', () => {
     const h = H(hand('A', '7'), 25, { fromSplit: true, splitAces: true });
-    assertEqual(BJ.availableActions(h, 2, 275, R), { hit: false, stand: true, double: false, split: false });
+    assertEqual(BJ.availableActions(h, 2, 275, R), { hit: false, stand: true, double: false, split: false, surrender: false });
   });
   test('에이스 스플릿 후 또 에이스: 재스플릿 허용이면 가능, 아니면 불가', () => {
     const h = H(hand('A', 'A'), 25, { fromSplit: true, splitAces: true });
     assertEqual(BJ.availableActions(h, 2, 275, R).split, true);
     assertEqual(BJ.availableActions(h, 2, 275, { ...R, resplitAces: false }).split, false);
+  });
+
+  test('서렌더: 규칙이 허용할 때 스플릿 안 한 처음 두 장에서만 가능', () => {
+    const SUR = { ...R, surrender: true };
+    assertEqual(BJ.availableActions(H(hand('10', '6')), 1, 275, SUR).surrender, true);
+    assertEqual(BJ.availableActions(H(hand('10', '6')), 1, 275, R).surrender, false);
+    assertEqual(BJ.availableActions(H(hand('10', '6', '2')), 1, 275, SUR).surrender, false);
+    assertEqual(BJ.availableActions(H(hand('10', '6'), 25, { fromSplit: true }), 2, 275, SUR).surrender, false);
   });
 
   // ---------- 인슈어런스 ----------
@@ -211,6 +222,233 @@
     const main = BJ.settle(hand('10', '9'), hand('A', 'K'), 20, R);
     const ins = BJ.insurancePayout(10, true);
     assertEqual(main.payout + ins - 20 - 10, 0);
+  });
+
+  // =====================================================================
+  // 기본 전략 (strategy.js)
+  // =====================================================================
+  // 추천 행동만 짧게 얻는 도우미. rec('10','6', '6') → 하드 16 vs 딜러 6 의 추천
+  const rec = (c1, c2, up, rulesOverride = {}, extra = {}, more = []) => {
+    const rules = { ...R, ...rulesOverride };
+    const cards = hand(c1, c2, ...more);
+    const h = H(cards, 25, extra);
+    return STRATEGY.recommend(h, c(up), extra.handCount || 1, 275, rules).action;
+  };
+  const code = (c1, c2, up, rulesOverride = {}) => STRATEGY.lookupCode(hand(c1, c2), c(up), { ...R, ...rulesOverride });
+
+  test('전략표: 규칙에 따라 다른 표를 고름 (6덱 S17 기본값)', () => {
+    assertEqual(STRATEGY.chartFor(R).deckKey, 'multi');
+    assertEqual(STRATEGY.chartFor(R).s17Key, 's17');
+    assertEqual(STRATEGY.chartFor({ ...R, decks: 8, dealerHitsSoft17: true }).s17Key, 'h17');
+    assertEqual(STRATEGY.chartFor({ ...R, decks: 2 }).deckKey, 'double');
+    assertEqual(STRATEGY.chartFor({ ...R, decks: 1 }).deckKey, 'single');
+  });
+  test('전략표: 모든 줄에 칸이 10개씩 있고 하드 4~21, 소프트 13~21, 페어 10종이 모두 있음', () => {
+    for (const decks of [1, 2, 6, 8]) for (const h17 of [false, true]) {
+      const chart = STRATEGY.chartFor({ ...R, decks, dealerHitsSoft17: h17 });
+      for (let t = 4; t <= 21; t++) assertEqual(chart.hard[t].length, 10, `hard ${t}`);
+      for (let t = 13; t <= 21; t++) assertEqual(chart.soft[t].length, 10, `soft ${t}`);
+      for (const p of STRATEGY.UP) assertEqual(chart.pairs[p].length, 10, `pair ${p}`);
+    }
+  });
+  test('손 분류: 페어 / 소프트 / 하드', () => {
+    assertEqual(STRATEGY.classify(hand('8', '8')).label, '8,8');
+    assertEqual(STRATEGY.classify(hand('K', '10')).label, '10,10');
+    assertEqual(STRATEGY.classify(hand('A', '7')).label, 'Soft 18');
+    assertEqual(STRATEGY.classify(hand('10', '6')).label, 'Hard 16');
+    assertEqual(STRATEGY.classify(hand('A', '6', '10')).label, 'Hard 17');
+  });
+
+  // ----- 하드 -----
+  test('하드 12: 딜러 4~6이면 스탠드, 2·3·7 이상이면 히트', () => {
+    assertEqual(rec('10', '2', '4'), 'stand');
+    assertEqual(rec('10', '2', '6'), 'stand');
+    assertEqual(rec('10', '2', '2'), 'hit');
+    assertEqual(rec('10', '2', '3'), 'hit');
+    assertEqual(rec('10', '2', '7'), 'hit');
+  });
+  test('하드 13~16: 딜러 2~6이면 스탠드, 7 이상이면 히트', () => {
+    assertEqual(rec('10', '3', '2'), 'stand');
+    assertEqual(rec('10', '6', '6'), 'stand');
+    assertEqual(rec('10', '6', '7'), 'hit');
+    assertEqual(rec('10', '6', 'A'), 'hit');
+    assertEqual(rec('9', '4', '10'), 'hit');
+  });
+  test('하드 17 이상은 항상 스탠드', () => {
+    assertEqual(rec('10', '7', 'A'), 'stand');
+    assertEqual(rec('10', '9', '6'), 'stand');
+  });
+  test('하드 11: 딜러 2~10이면 더블, A면 S17은 히트 / H17은 더블', () => {
+    assertEqual(rec('6', '5', '2'), 'double');
+    assertEqual(rec('6', '5', '10'), 'double');
+    assertEqual(rec('6', '5', 'A'), 'hit');
+    assertEqual(rec('6', '5', 'A', { dealerHitsSoft17: true }), 'double');
+  });
+  test('하드 10: 딜러 2~9면 더블, 10·A면 히트', () => {
+    assertEqual(rec('6', '4', '9'), 'double');
+    assertEqual(rec('6', '4', '10'), 'hit');
+    assertEqual(rec('6', '4', 'A'), 'hit');
+  });
+  test('하드 9: 딜러 3~6이면 더블, 2는 히트 (6덱)', () => {
+    assertEqual(rec('5', '4', '3'), 'double');
+    assertEqual(rec('5', '4', '6'), 'double');
+    assertEqual(rec('5', '4', '2'), 'hit');
+    assertEqual(rec('5', '4', '7'), 'hit');
+  });
+  test('하드 8 이하는 항상 히트 (6덱)', () => {
+    assertEqual(rec('5', '3', '5'), 'hit');
+    assertEqual(rec('2', '3', '6'), 'hit');
+  });
+  test('더블이 안 되는 상황(세 장)에서는 표의 Dh는 히트, Ds는 스탠드로', () => {
+    assertEqual(rec('6', '3', '6', {}, {}, ['2']), 'hit');        // 하드 11 세 장 → 히트
+    assertEqual(rec('A', '3', '6', {}, {}, ['4']), 'stand');      // 소프트 18 세 장 (A+3+4) → 스탠드
+  });
+
+  // ----- 소프트 -----
+  test('소프트 13·14: 딜러 5·6이면 더블, 아니면 히트', () => {
+    assertEqual(rec('A', '2', '5'), 'double');
+    assertEqual(rec('A', '3', '6'), 'double');
+    assertEqual(rec('A', '2', '4'), 'hit');
+    assertEqual(rec('A', '3', '7'), 'hit');
+  });
+  test('소프트 15·16: 딜러 4~6이면 더블', () => {
+    assertEqual(rec('A', '4', '4'), 'double');
+    assertEqual(rec('A', '5', '6'), 'double');
+    assertEqual(rec('A', '5', '3'), 'hit');
+  });
+  test('소프트 17: 딜러 3~6이면 더블, 2는 히트', () => {
+    assertEqual(rec('A', '6', '3'), 'double');
+    assertEqual(rec('A', '6', '2'), 'hit');
+    assertEqual(rec('A', '6', '7'), 'hit');
+  });
+  test('소프트 18: 3~6 더블, 2·7·8 스탠드, 9·10·A 히트 (S17)', () => {
+    assertEqual(rec('A', '7', '3'), 'double');
+    assertEqual(rec('A', '7', '6'), 'double');
+    assertEqual(rec('A', '7', '2'), 'stand');
+    assertEqual(rec('A', '7', '7'), 'stand');
+    assertEqual(rec('A', '7', '8'), 'stand');
+    assertEqual(rec('A', '7', '9'), 'hit');
+    assertEqual(rec('A', '7', '10'), 'hit');
+    assertEqual(rec('A', '7', 'A'), 'hit');
+  });
+  test('H17이면 소프트 18 vs 2 더블, 소프트 19 vs 6 더블', () => {
+    const H17 = { dealerHitsSoft17: true };
+    assertEqual(rec('A', '7', '2', H17), 'double');
+    assertEqual(rec('A', '8', '6', H17), 'double');
+    assertEqual(rec('A', '8', '6'), 'stand');
+  });
+  test('소프트 19 이상은 스탠드 (S17)', () => {
+    assertEqual(rec('A', '8', '6'), 'stand');
+    assertEqual(rec('A', '9', '10'), 'stand');
+  });
+
+  // ----- 페어 -----
+  test('A,A와 8,8은 항상 스플릿', () => {
+    for (const up of STRATEGY.UP) {
+      assertEqual(rec('A', 'A', up), 'split', `A,A vs ${up}`);
+      assertEqual(rec('8', '8', up), 'split', `8,8 vs ${up}`);
+    }
+  });
+  test('10,10은 절대 스플릿하지 않고 스탠드, 5,5는 10으로 보고 더블', () => {
+    assertEqual(rec('10', 'K', '6'), 'stand');
+    assertEqual(rec('5', '5', '6'), 'double');
+    assertEqual(rec('5', '5', '10'), 'hit');
+  });
+  test('9,9: 2~6·8·9 스플릿, 7·10·A 스탠드', () => {
+    assertEqual(rec('9', '9', '6'), 'split');
+    assertEqual(rec('9', '9', '8'), 'split');
+    assertEqual(rec('9', '9', '7'), 'stand');
+    assertEqual(rec('9', '9', '10'), 'stand');
+    assertEqual(rec('9', '9', 'A'), 'stand');
+  });
+  test('7,7: 2~7 스플릿, 8 이상 히트', () => {
+    assertEqual(rec('7', '7', '7'), 'split');
+    assertEqual(rec('7', '7', '8'), 'hit');
+  });
+  test('6,6: DAS면 2~6 스플릿, DAS 아니면 3~6 스플릿 (2는 히트)', () => {
+    assertEqual(rec('6', '6', '2'), 'split');
+    assertEqual(rec('6', '6', '2', { doubleAfterSplit: false }), 'hit');
+    assertEqual(rec('6', '6', '3', { doubleAfterSplit: false }), 'split');
+    assertEqual(rec('6', '6', '7'), 'hit');
+  });
+  test('2,2·3,3: DAS면 2~7 스플릿, DAS 아니면 4~7 스플릿', () => {
+    assertEqual(rec('2', '2', '2'), 'split');
+    assertEqual(rec('3', '3', '3', { doubleAfterSplit: false }), 'hit');
+    assertEqual(rec('3', '3', '4', { doubleAfterSplit: false }), 'split');
+    assertEqual(rec('2', '2', '8'), 'hit');
+  });
+  test('4,4: DAS일 때만 5·6 스플릿, 아니면 히트', () => {
+    assertEqual(rec('4', '4', '5'), 'split');
+    assertEqual(rec('4', '4', '5', { doubleAfterSplit: false }), 'hit');
+    assertEqual(rec('4', '4', '4'), 'hit');
+  });
+  test('스플릿을 할 수 없으면(최대 손 수, 잔고) 두 장의 합계로 판단', () => {
+    // 8,8 vs 10: 스플릿이 맞지만 이미 4손이면 하드 16 → 히트
+    assertEqual(rec('8', '8', '10', {}, { fromSplit: true, handCount: 4 }), 'hit');
+    // 8,8 vs 6: 4손이면 하드 16 vs 6 → 스탠드
+    assertEqual(rec('8', '8', '6', {}, { fromSplit: true, handCount: 4 }), 'stand');
+    // A,A를 못 나누면 소프트 12 → 히트
+    assertEqual(rec('A', 'A', '6', { resplitAces: false }, { fromSplit: true, splitAces: true, handCount: 2 }), 'stand'); // 에이스 한 장 규칙으론 스탠드만 가능
+    const noMoney = STRATEGY.recommend(H(hand('A', 'A')), c('6'), 1, 0, R);
+    assertEqual(noMoney.action, 'hit');
+  });
+
+  // ----- 서렌더 -----
+  test('서렌더 허용 시: 하드 16 vs 9·10·A, 하드 15 vs 10은 서렌더. 허용 안 되면 히트', () => {
+    const SUR = { surrender: true };
+    assertEqual(rec('10', '6', '9', SUR), 'surrender');
+    assertEqual(rec('10', '6', '10', SUR), 'surrender');
+    assertEqual(rec('10', '6', 'A', SUR), 'surrender');
+    assertEqual(rec('10', '5', '10', SUR), 'surrender');
+    assertEqual(rec('10', '5', '9', SUR), 'hit');
+    assertEqual(rec('10', '6', '10'), 'hit');
+    assertEqual(rec('8', '8', '10', SUR), 'split');   // 8,8은 서렌더 대신 스플릿 (S17)
+  });
+  test('H17 + 서렌더: 하드 17 vs A 서렌더, 15 vs A 서렌더, 8,8 vs A 서렌더', () => {
+    const X = { surrender: true, dealerHitsSoft17: true };
+    assertEqual(rec('10', '7', 'A', X), 'surrender');
+    assertEqual(rec('10', '5', 'A', X), 'surrender');
+    assertEqual(rec('8', '8', 'A', X), 'surrender');
+    assertEqual(rec('10', '7', 'A', { dealerHitsSoft17: true }), 'stand');   // 서렌더 불가면 스탠드
+  });
+
+  // ----- 덱 수에 따른 차이 -----
+  test('2덱: 하드 9 vs 2 더블, 하드 11 vs A 더블, 소프트 18 vs A 스탠드(S17)', () => {
+    const D2 = { decks: 2 };
+    assertEqual(rec('5', '4', '2', D2), 'double');
+    assertEqual(rec('6', '5', 'A', D2), 'double');
+    assertEqual(rec('A', '7', 'A', D2), 'stand');
+    assertEqual(rec('A', '7', 'A', { decks: 2, dealerHitsSoft17: true }), 'hit');
+  });
+  test('1덱: 하드 8 vs 5·6 더블, 소프트 13 vs 4 더블, 7,7 vs 10은 서렌더 아니면 스탠드', () => {
+    const D1 = { decks: 1 };
+    assertEqual(rec('5', '3', '5', D1), 'double');
+    assertEqual(rec('5', '3', '4', D1), 'hit');
+    assertEqual(rec('A', '2', '4', D1), 'double');
+    assertEqual(rec('7', '7', '10', D1), 'stand');
+    assertEqual(rec('7', '7', '10', { decks: 1, surrender: true }), 'surrender');
+  });
+
+  // ----- 설명과 안내 -----
+  test('추천에는 상황 이름과 이유가 들어 있음', () => {
+    const r = STRATEGY.recommend(H(hand('10', '6')), c('6'), 1, 275, R);
+    assertEqual(r.action, 'stand');
+    assertEqual(r.situation, 'Hard 16 vs 6');
+    assertEqual(r.reason.includes('bust card'), true);
+    const r2 = STRATEGY.recommend(H(hand('8', '8')), c('A'), 1, 275, R);
+    assertEqual(r2.situation, '8,8 vs Ace');
+  });
+  test('인슈어런스와 이븐머니는 항상 거절을 권함', () => {
+    assertEqual(STRATEGY.insuranceAdvice(false, R).startsWith('Decline insurance'), true);
+    assertEqual(STRATEGY.insuranceAdvice(true, R).startsWith('Decline even money'), true);
+  });
+  test('전략표 화면 표기: 규칙에 따라 Ph → P/H, Rh → Rh/H 로 풀어 보여줌', () => {
+    assertEqual(STRATEGY.displayCode('Ph', R), 'P');
+    assertEqual(STRATEGY.displayCode('Ph', { ...R, doubleAfterSplit: false }), 'H');
+    assertEqual(STRATEGY.displayCode('Rh', R), 'H');
+    assertEqual(STRATEGY.displayCode('Rh', { ...R, surrender: true }), 'Rh');
+    assertEqual(STRATEGY.displayCode('Dh', R), 'Dh');
+    assertEqual(STRATEGY.describeRules(R), '6 decks · dealer stands on soft 17 · double after split');
   });
 
   // ---------- 결과 표시 ----------

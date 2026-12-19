@@ -30,7 +30,9 @@ body {
   font-size: 15px;
 }
 .bankroll strong { font-size: 20px; color: #ffd966; margin-left: 4px; }
-.shoe-info { opacity: 0.75; font-size: 13px; }
+.shoe-info { opacity: 0.75; font-size: 12px; }
+.toolbar { display: flex; gap: 6px; }
+.btn.small { min-height: 34px; font-size: 13px; padding: 6px 10px; border-radius: 10px; font-weight: 600; }
 
 /* ---------- 테이블 ---------- */
 .table {
@@ -218,6 +220,52 @@ body {
   padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
 }
 .panel { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------- 전략 코치 ---------- */
+.coach {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border-left: 5px solid #90caf9;
+  font-size: 14px;
+  line-height: 1.4;
+  animation: deal-in 0.25s ease-out;
+}
+.coach.bad { border-left-color: #ff8a80; background: rgba(198, 40, 40, 0.25); }
+.coach.hint { border-left-color: #80deea; background: rgba(0, 131, 143, 0.3); }
+.coach-title { font-weight: 800; font-size: 15px; margin-bottom: 2px; }
+.coach.bad .coach-title { color: #ff8a80; }
+.coach.hint .coach-title { color: #80deea; }
+.btn.hint { background: #00695c; min-height: 44px; font-size: 15px; }
+
+/* ---------- 전략표 화면 ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  background: #0b3d26;
+  padding: calc(12px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));
+}
+.overlay-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.overlay h2 { margin: 0; font-size: 20px; }
+.overlay-sub { font-size: 13px; opacity: 0.8; margin-top: 2px; }
+.overlay h3 { font-size: 15px; margin: 14px 0 6px; }
+.overlay-note { font-size: 12px; opacity: 0.7; line-height: 1.4; }
+.chart { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 12px; text-align: center; }
+.chart th { font-weight: 700; padding: 3px 0; opacity: 0.9; }
+.chart th.row-label { text-align: right; padding-right: 6px; white-space: nowrap; width: 58px; }
+.chart td { padding: 5px 0; border-radius: 4px; font-weight: 700; color: #fff; }
+.chart td.c-h { background: #c62828; }
+.chart td.c-s { background: #fdd835; color: #222; }
+.chart td.c-d { background: #1565c0; }
+.chart td.c-p { background: #2e7d32; }
+.chart td.c-r { background: #eceff1; color: #222; }
+.chart td.now { outline: 3px solid #fff; outline-offset: -1px; box-shadow: 0 0 0 2px #000 inset; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 14px; font-size: 13px; }
+.legend span.key { display: inline-block; min-width: 30px; padding: 2px 4px; border-radius: 4px; text-align: center; font-weight: 700; margin-right: 6px; color: #fff; }
+@media (min-width: 600px) { .overlay { max-width: 480px; left: 50%; transform: translateX(-50%); } }
 .panel-title { text-align: center; font-size: 16px; font-weight: 600; padding: 4px 0; }
 .row { display: flex; gap: 10px; }
 .row .btn { flex: 1; }

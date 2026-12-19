@@ -14,8 +14,14 @@
 <body>
   <!-- 상단: 잔고와 슈 정보 -->
   <header class="topbar">
-    <div class="bankroll">Bankroll <strong id="bankroll">$300</strong></div>
-    <div class="shoe-info" id="shoe-info">6-deck shoe</div>
+    <div>
+      <div class="bankroll">Bankroll <strong id="bankroll">$300</strong></div>
+      <div class="shoe-info" id="shoe-info">6-deck shoe</div>
+    </div>
+    <div class="toolbar">
+      <button class="btn small secondary" id="chart-btn">Chart</button>
+      <button class="btn small secondary" id="coach-btn">Coach: Mistakes</button>
+    </div>
   </header>
 
   <!-- 테이블 -->
@@ -46,6 +52,12 @@
 
   <!-- 하단 조작부 -->
   <footer class="controls">
+    <!-- 전략 코치 안내 (힌트 / 틀렸을 때) -->
+    <div class="coach hidden" id="coach">
+      <div class="coach-title" id="coach-title"></div>
+      <div class="coach-text" id="coach-text"></div>
+    </div>
+
     <!-- 베팅 단계 -->
     <div class="panel" id="panel-betting">
       <div class="chips" id="chips">
@@ -64,6 +76,7 @@
 
     <!-- 플레이 단계 -->
     <div class="panel hidden" id="panel-play">
+      <button class="btn hint hidden" id="hint-btn">Hint: what does basic strategy say?</button>
       <div class="row">
         <button class="btn action big" id="hit-btn">Hit</button>
         <button class="btn action big" id="stand-btn">Stand</button>
@@ -77,6 +90,7 @@
     <!-- 인슈어런스 / 이븐머니 -->
     <div class="panel hidden" id="panel-insurance">
       <div class="panel-title" id="insurance-title">Dealer shows an Ace. Insurance?</div>
+      <button class="btn hint hidden" id="insurance-hint-btn">Hint: what does basic strategy say?</button>
       <div class="row">
         <button class="btn warning big" id="insurance-btn">Insurance</button>
         <button class="btn action big" id="no-insurance-btn">No Insurance</button>
@@ -89,7 +103,22 @@
     </div>
   </footer>
 
+  <!-- 기본 전략표 전체 보기 -->
+  <div class="overlay hidden" id="chart-view">
+    <div class="overlay-header">
+      <div>
+        <h2>Basic Strategy</h2>
+        <div class="overlay-sub" id="chart-rules"></div>
+      </div>
+      <button class="btn small secondary" id="chart-close-btn">Close</button>
+    </div>
+    <div id="chart-tables"></div>
+    <div class="legend" id="chart-legend"></div>
+    <p class="overlay-note">Dealer's up card runs across the top; your hand runs down the side. Source: wizardofodds.com basic strategy for these rules.</p>
+  </div>
+
   <script src="game.js"></script>
+  <script src="strategy.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
