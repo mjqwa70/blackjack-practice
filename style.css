@@ -65,6 +65,56 @@ body {
 }
 .cards .card + .card { margin-left: -22px; }
 
+/* ---------- 플레이어 손들 (스플릿하면 여러 개) ---------- */
+.hands {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px;
+  width: 100%;
+  min-height: 96px;
+}
+.hands:empty { min-height: 96px; }
+.hand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px 4px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  position: relative;
+}
+.hand.active {
+  border-color: #ffd966;
+  background: rgba(255, 217, 102, 0.12);
+}
+.hand.active::before {
+  content: '▼';
+  position: absolute;
+  top: -20px;
+  color: #ffd966;
+  font-size: 14px;
+}
+.hand .cards { min-height: 0; }
+.hand-info { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.hand-bet { color: #ffd966; font-weight: 600; }
+.hand-result { font-size: 13px; font-weight: 700; min-height: 16px; }
+.hand-result.win, .hand-result.blackjack { color: #b9f6ca; }
+.hand-result.lose { color: #ff8a80; }
+.hand-result.push { color: #fff; }
+
+/* 손이 3개 이상이면 카드를 작게 */
+.hands[data-count="3"] .card, .hands[data-count="4"] .card {
+  width: 50px; height: 72px;
+}
+.hands[data-count="3"] .card .corner, .hands[data-count="4"] .card .corner { font-size: 13px; }
+.hands[data-count="3"] .card .corner small, .hands[data-count="4"] .card .corner small { font-size: 11px; }
+.hands[data-count="3"] .card .pip, .hands[data-count="4"] .card .pip { font-size: 24px; }
+.hands[data-count="3"] .cards .card + .card, .hands[data-count="4"] .cards .card + .card { margin-left: -26px; }
+.hands[data-count="4"] { gap: 4px; }
+.hands[data-count="3"] .total, .hands[data-count="4"] .total { font-size: 11px; white-space: nowrap; padding: 2px 6px; }
+
 .message {
   text-align: center;
   font-size: 17px;
@@ -151,6 +201,14 @@ body {
 }
 .result-title { font-size: 26px; font-weight: 800; }
 .result-amount { font-size: 18px; margin-top: 4px; color: #ffd966; }
+.result-detail {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
 .result.lose .result-title { color: #ff8a80; }
 .result.win .result-title, .result.blackjack .result-title { color: #b9f6ca; }
 
@@ -160,6 +218,7 @@ body {
   padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
 }
 .panel { display: flex; flex-direction: column; gap: 10px; }
+.panel-title { text-align: center; font-size: 16px; font-weight: 600; padding: 4px 0; }
 .row { display: flex; gap: 10px; }
 .row .btn { flex: 1; }
 

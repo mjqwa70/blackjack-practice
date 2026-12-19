@@ -28,9 +28,9 @@
     <div class="message" id="message">Tap chips to place your bet</div>
 
     <section class="seat player">
-      <div class="cards" id="player-cards"></div>
-      <div class="seat-label">You <span class="total" id="player-total"></span></div>
-      <div class="bet-spot">
+      <div class="hands" id="player-hands"></div>
+      <div class="seat-label">You</div>
+      <div class="bet-spot" id="bet-spot">
         <span class="bet-label">Bet</span>
         <strong id="bet">$0</strong>
       </div>
@@ -40,6 +40,7 @@
     <div class="result hidden" id="result">
       <div class="result-title" id="result-title"></div>
       <div class="result-amount" id="result-amount"></div>
+      <div class="result-detail hidden" id="result-detail"></div>
     </div>
   </main>
 
@@ -70,6 +71,15 @@
       <div class="row">
         <button class="btn action big" id="double-btn" disabled>Double</button>
         <button class="btn action big" id="split-btn" disabled>Split</button>
+      </div>
+    </div>
+
+    <!-- 인슈어런스 / 이븐머니 -->
+    <div class="panel hidden" id="panel-insurance">
+      <div class="panel-title" id="insurance-title">Dealer shows an Ace. Insurance?</div>
+      <div class="row">
+        <button class="btn warning big" id="insurance-btn">Insurance</button>
+        <button class="btn action big" id="no-insurance-btn">No Insurance</button>
       </div>
     </div>
 

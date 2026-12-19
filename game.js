@@ -16,6 +16,10 @@ const BJ = (() => {
     minBet: 15,
     maxBet: 500,
     startingBankroll: 300,
+    doubleAfterSplit: true,   // 스플릿 후 더블다운 허용
+    maxSplits: 3,             // 최대 3번 스플릿 = 최대 4손
+    splitAcesOneCard: true,   // 에이스 스플릿 후 카드 한 장만
+    resplitAces: true,        // 에이스를 다시 스플릿할 수 있는지
   };
 
   // ---------- 카드 ----------
@@ -83,8 +87,13 @@ const BJ = (() => {
     return { total, soft: aces > 0 };
   }
 
-  function isBlackjack(cards) {
-    return cards.length === 2 && handValue(cards).total === 21;
+  function isBlackjack(cards, fromSplit = false) {
+    return !fromSplit && cards.length === 2 && handValue(cards).total === 21;
+  }
+
+  // 같은 값 두 장인지 (10, J, Q, K는 모두 10으로 봐서 서로 스플릿 가능)
+  function isPair(cards) {
+    return cards.length === 2 && cardValue(cards[0]) === cardValue(cards[1]);
   }
 
   function isBust(cards) {
@@ -92,11 +101,11 @@ const BJ = (() => {
   }
 
   // 화면 표시용 문구. 예: "17", "Soft 17 (A+6)", "25 Bust", "Blackjack!"
-  function describeHand(cards) {
+  function describeHand(cards, fromSplit = false) {
     if (cards.length === 0) return '';
     const { total, soft } = handValue(cards);
     if (total > 21) return `${total} Bust`;
-    if (isBlackjack(cards)) return 'Blackjack!';
+    if (isBlackjack(cards, fromSplit)) return 'Blackjack!';
     if (!soft) return `${total}`;
     if (cards.length === 2) {
       const other = cards.find((c) => c.rank !== 'A');
@@ -127,8 +136,8 @@ const BJ = (() => {
   // ---------- 승패와 지급 ----------
   // payout = 플레이어에게 돌아오는 총액 (원금 포함). 졌으면 0.
   // 예: $20 베팅으로 블랙잭 → 20 + 30 = 50 돌려받음
-  function settle(playerCards, dealerCards, bet, rules) {
-    const playerBJ = isBlackjack(playerCards);
+  function settle(playerCards, dealerCards, bet, rules, fromSplit = false) {
+    const playerBJ = isBlackjack(playerCards, fromSplit);
     const dealerBJ = isBlackjack(dealerCards);
 
     if (playerBJ && dealerBJ) return { result: 'push', payout: bet };
@@ -142,6 +151,41 @@ const BJ = (() => {
     if (p > d) return { result: 'win', payout: bet * 2 };
     if (p < d) return { result: 'lose', payout: 0 };
     return { result: 'push', payout: bet };
+  }
+
+  // ---------- 플레이어 손(hand) 객체 ----------
+  // cards: 카드들, bet: 이 손의 베팅, fromSplit: 스플릿으로 생긴 손인지,
+  // splitAces: 에이스를 나눠서 생긴 손인지, doubled: 더블다운 했는지, done: 더 행동할 수 없는지
+  function makeHand(cards, bet, extra = {}) {
+    return { cards, bet, fromSplit: false, splitAces: false, doubled: false, done: false, ...extra };
+  }
+
+  // 지금 이 손에서 할 수 있는 행동. bankroll = 베팅이 빠진 뒤 남은 잔고
+  function availableActions(hand, handCount, bankroll, rules) {
+    const twoCards = hand.cards.length === 2;
+    const afford = bankroll >= hand.bet;
+    const oneCardOnly = hand.splitAces && rules.splitAcesOneCard;
+
+    const split = twoCards && isPair(hand.cards) && afford
+      && handCount < rules.maxSplits + 1
+      && (!hand.splitAces || rules.resplitAces);
+
+    if (oneCardOnly) {
+      // 에이스 스플릿 후에는 카드 한 장만: 다시 스플릿하거나 스탠드만 가능
+      return { hit: false, stand: true, double: false, split };
+    }
+    const double = twoCards && afford && (!hand.fromSplit || rules.doubleAfterSplit);
+    return { hit: true, stand: true, double, split };
+  }
+
+  // 인슈어런스 최대 금액 = 베팅의 절반
+  function maxInsurance(bet) {
+    return bet / 2;
+  }
+
+  // 인슈어런스 지급: 딜러 블랙잭이면 2:1 (원금 포함 3배 돌려받음), 아니면 0
+  function insurancePayout(insuranceBet, dealerHasBlackjack) {
+    return dealerHasBlackjack ? insuranceBet * 3 : 0;
   }
 
   // ---------- 베팅 검사 ----------
@@ -158,7 +202,8 @@ const BJ = (() => {
     SUITS, RANKS, DEFAULT_RULES,
     cardValue, isTenValue,
     createShoe, drawCard, cardsRemaining, needsShuffle,
-    handValue, isBlackjack, isBust, describeHand,
+    handValue, isBlackjack, isPair, isBust, describeHand,
+    makeHand, availableActions, maxInsurance, insurancePayout,
     dealerShouldHit, playDealer, dealerShouldPeek,
     settle, betProblem,
   };

@@ -1,5 +1,6 @@
 // =====================================================================
 // app.js — 화면 동작. game.js의 규칙 함수를 불러서 테이블을 진행합니다.
+// 2단계: 여러 손(스플릿), 더블다운, 인슈어런스/이븐머니
 // =====================================================================
 (() => {
   const rules = { ...BJ.DEFAULT_RULES };
@@ -22,27 +23,33 @@
   let lastBet = saved.lastBet || 0;
 
   let shoe = BJ.createShoe(rules);
-  let bet = 0;
-  let playerCards = [];
+  let bet = 0;                 // 베팅 단계에서 쌓는 금액
+  let hands = [];              // 플레이어 손들 (스플릿하면 늘어남)
+  let active = 0;              // 지금 진행 중인 손의 번호
   let dealerCards = [];
-  let holeHidden = true;                  // 딜러 두 번째 카드가 엎어져 있는지
-  let phase = 'betting';                  // betting | busy | player | result
+  let holeHidden = true;       // 딜러 두 번째 카드가 엎어져 있는지
+  let insuranceBet = 0;        // 건 인슈어런스 금액
+  let evenMoney = false;       // 이븐머니를 받았는지
+  let phase = 'betting';       // betting | busy | insurance | player | result
 
   // ---------- 화면 요소 ----------
   const $ = (id) => document.getElementById(id);
   const el = {
     bankroll: $('bankroll'), shoeInfo: $('shoe-info'), message: $('message'),
-    dealerCards: $('dealer-cards'), playerCards: $('player-cards'),
-    dealerTotal: $('dealer-total'), playerTotal: $('player-total'), bet: $('bet'),
-    result: $('result'), resultTitle: $('result-title'), resultAmount: $('result-amount'),
-    panelBetting: $('panel-betting'), panelPlay: $('panel-play'), panelResult: $('panel-result'),
+    dealerCards: $('dealer-cards'), dealerTotal: $('dealer-total'),
+    hands: $('player-hands'), betSpot: $('bet-spot'), bet: $('bet'),
+    result: $('result'), resultTitle: $('result-title'), resultAmount: $('result-amount'), resultDetail: $('result-detail'),
+    panelBetting: $('panel-betting'), panelPlay: $('panel-play'), panelInsurance: $('panel-insurance'), panelResult: $('panel-result'),
     chips: Array.from(document.querySelectorAll('.chip')),
     clearBtn: $('clear-btn'), rebetBtn: $('rebet-btn'), dealBtn: $('deal-btn'), refillBtn: $('refill-btn'),
-    hitBtn: $('hit-btn'), standBtn: $('stand-btn'), nextBtn: $('next-btn'),
+    hitBtn: $('hit-btn'), standBtn: $('stand-btn'), doubleBtn: $('double-btn'), splitBtn: $('split-btn'),
+    insuranceBtn: $('insurance-btn'), noInsuranceBtn: $('no-insurance-btn'), insuranceTitle: $('insurance-title'),
+    nextBtn: $('next-btn'),
   };
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const money = (n) => `$${n}`;
+  const money = (n) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  const signed = (n) => (n >= 0 ? `+${money(n)}` : `-${money(-n)}`);
 
   // ---------- 카드 그리기 ----------
   function cardElement(card, faceDown) {
@@ -56,13 +63,13 @@
     return div;
   }
 
-  // 이미 그려진 카드는 그대로 두고, 새 카드만 추가 (애니메이션이 새 카드에만 나오도록)
+  // 이미 그려진 카드는 그대로 두고 새 카드만 추가 (애니메이션이 새 카드에만 나오도록)
   function renderCards(container, cards, hideSecond) {
+    if (container.children.length > cards.length) container.innerHTML = '';   // 스플릿으로 카드가 줄었을 때
     while (container.children.length < cards.length) {
       const i = container.children.length;
       container.appendChild(cardElement(cards[i], hideSecond && i === 1));
     }
-    // 엎어둔 카드를 뒤집을 때
     const second = container.children[1];
     if (second && second.classList.contains('back') && !hideSecond) {
       const flipped = cardElement(cards[1], false);
@@ -71,9 +78,47 @@
     }
   }
 
+  // 손마다 화면 요소를 하나씩 만들어 재사용
+  const handElements = new Map();
+  function handElement(hand) {
+    if (!handElements.has(hand)) {
+      const div = document.createElement('div');
+      div.className = 'hand';
+      div.innerHTML =
+        '<div class="cards"></div>' +
+        '<div class="hand-info"><span class="total"></span><span class="hand-bet"></span></div>' +
+        '<div class="hand-result"></div>';
+      handElements.set(hand, div);
+    }
+    return handElements.get(hand);
+  }
+
+  function renderHands(showTotals) {
+    const container = el.hands;
+    container.dataset.count = hands.length;
+    // 순서 맞추기 (스플릿으로 손이 끼어들 수 있음)
+    hands.forEach((hand, i) => {
+      const div = handElement(hand);
+      if (container.children[i] !== div) container.insertBefore(div, container.children[i] || null);
+    });
+    while (container.children.length > hands.length) container.removeChild(container.lastChild);
+
+    hands.forEach((hand, i) => {
+      const div = handElement(hand);
+      renderCards(div.querySelector('.cards'), hand.cards, false);
+      div.classList.toggle('active', (phase === 'player' || phase === 'busy') && i === active && hands.length > 1);
+      div.querySelector('.total').textContent = showTotals ? BJ.describeHand(hand.cards, hand.fromSplit) : '';
+      div.querySelector('.hand-bet').textContent = money(hand.bet) + (hand.doubled ? ' (doubled)' : '');
+      const res = div.querySelector('.hand-result');
+      res.textContent = hand.resultLabel || '';
+      res.className = 'hand-result ' + (hand.result || '');
+    });
+  }
+
   function clearTable() {
     el.dealerCards.innerHTML = '';
-    el.playerCards.innerHTML = '';
+    el.hands.innerHTML = '';
+    handElements.clear();
     el.result.classList.add('hidden');
   }
 
@@ -84,29 +129,23 @@
     el.shoeInfo.textContent = `${rules.decks}-deck shoe · ${BJ.cardsRemaining(shoe)} cards left`;
 
     renderCards(el.dealerCards, dealerCards, holeHidden);
-    renderCards(el.playerCards, playerCards, false);
 
     // 합계는 직접 더하는 연습이 되도록 플레이 중에는 숨기고, 판이 끝난 뒤에만 보여줌
     const showTotals = SHOW_TOTALS_DURING_PLAY || phase === 'result';
-    if (!showTotals) {
-      el.playerTotal.textContent = '';
-      el.dealerTotal.textContent = '';
-    } else {
-      el.playerTotal.textContent = BJ.describeHand(playerCards);
-      if (dealerCards.length === 0) el.dealerTotal.textContent = '';
-      else if (holeHidden) el.dealerTotal.textContent = BJ.describeHand([dealerCards[0]]);
-      else el.dealerTotal.textContent = BJ.describeHand(dealerCards);
-    }
+    if (dealerCards.length === 0 || !showTotals) el.dealerTotal.textContent = '';
+    else if (holeHidden) el.dealerTotal.textContent = BJ.describeHand([dealerCards[0]]);
+    else el.dealerTotal.textContent = BJ.describeHand(dealerCards);
+
+    renderHands(showTotals);
+    el.betSpot.classList.toggle('hidden', phase !== 'betting');
 
     el.panelBetting.classList.toggle('hidden', phase !== 'betting');
     el.panelPlay.classList.toggle('hidden', phase !== 'player' && phase !== 'busy');
+    el.panelInsurance.classList.toggle('hidden', phase !== 'insurance');
     el.panelResult.classList.toggle('hidden', phase !== 'result');
 
     if (phase === 'betting') renderBetting();
-    if (phase === 'player' || phase === 'busy') {
-      el.hitBtn.disabled = phase !== 'player';
-      el.standBtn.disabled = phase !== 'player';
-    }
+    if (phase === 'player' || phase === 'busy') renderActions();
   }
 
   function renderBetting() {
@@ -128,24 +167,23 @@
     else setMessage(problem || `Betting ${money(bet)}. Tap Deal`);
   }
 
-  function setMessage(text) { el.message.textContent = text; }
-
-  function showResult(result, payout) {
-    const titles = { blackjack: 'Blackjack!', win: 'You Win', lose: 'You Lose', push: 'Push' };
-    const net = payout - bet;
-    let amount;
-    if (result === 'push') amount = `${money(bet)} returned`;
-    else if (net > 0) amount = `+${money(net)} · ${money(payout)} paid`;
-    else amount = `-${money(bet)}`;
-    el.resultTitle.textContent = titles[result];
-    el.resultAmount.textContent = amount;
-    el.result.className = `result ${result}`;
-    setMessage('');   // 결과 창이 가운데에 뜨므로 안내 문구는 비움
+  // 지금 손에서 할 수 있는 행동만 버튼을 켬
+  function renderActions() {
+    const hand = hands[active];
+    const can = phase === 'player' && hand
+      ? BJ.availableActions(hand, hands.length, bankroll, rules)
+      : { hit: false, stand: false, double: false, split: false };
+    el.hitBtn.disabled = !can.hit;
+    el.standBtn.disabled = !can.stand;
+    el.doubleBtn.disabled = !can.double;
+    el.splitBtn.disabled = !can.split;
   }
 
+  function setMessage(text) { el.message.textContent = text; }
+
   // ---------- 진행 ----------
-  async function dealTo(hand) {
-    hand.push(BJ.drawCard(shoe));
+  async function dealTo(cards) {
+    cards.push(BJ.drawCard(shoe));
     render();
     await sleep(DEAL_DELAY);
   }
@@ -164,19 +202,57 @@
     bankroll -= bet;
     lastBet = bet;
     saveState();
-    playerCards = [];
+    hands = [BJ.makeHand([], bet)];
+    active = 0;
     dealerCards = [];
     holeHidden = true;
+    insuranceBet = 0;
+    evenMoney = false;
     clearTable();
     render();
     setMessage('Dealing…');
 
     // 실제 테이블 순서: 플레이어 → 딜러 → 플레이어 → 딜러(엎은 카드)
-    await dealTo(playerCards);
+    await dealTo(hands[0].cards);
     await dealTo(dealerCards);
-    await dealTo(playerCards);
+    await dealTo(hands[0].cards);
     await dealTo(dealerCards);
 
+    // 딜러가 A를 보이면 인슈어런스(플레이어가 블랙잭이면 이븐머니)를 먼저 물어봄
+    if (dealerCards[0].rank === 'A') {
+      phase = 'insurance';
+      const playerBJ = BJ.isBlackjack(hands[0].cards);
+      el.insuranceTitle.textContent = playerBJ ? 'Dealer shows an Ace. Even money?' : 'Dealer shows an Ace. Insurance?';
+      el.insuranceBtn.textContent = playerBJ ? `Even Money (${money(hands[0].bet)})` : `Insurance (${money(BJ.maxInsurance(hands[0].bet))})`;
+      el.insuranceBtn.disabled = !playerBJ && bankroll < BJ.maxInsurance(hands[0].bet);
+      el.noInsuranceBtn.textContent = playerBJ ? 'No, Thanks' : 'No Insurance';
+      render();
+      setMessage(playerBJ ? 'You have blackjack. Take even money?' : 'Insurance pays 2 to 1');
+      return;   // 버튼을 누르면 afterInsurance()에서 이어짐
+    }
+    await afterInitialDeal();
+  }
+
+  async function afterInsurance(take) {
+    if (phase !== 'insurance') return;
+    phase = 'busy';
+    const playerBJ = BJ.isBlackjack(hands[0].cards);
+    if (take && playerBJ) {
+      evenMoney = true;
+      setMessage('Even money taken');
+    } else if (take) {
+      insuranceBet = BJ.maxInsurance(hands[0].bet);
+      bankroll -= insuranceBet;
+      setMessage(`Insurance ${money(insuranceBet)} placed`);
+    } else {
+      setMessage(playerBJ ? 'Even money declined' : 'No insurance');
+    }
+    render();
+    await sleep(DEAL_DELAY);
+    await afterInitialDeal();
+  }
+
+  async function afterInitialDeal() {
     // 딜러가 A나 10을 보이면 블랙잭인지 먼저 확인
     if (BJ.dealerShouldPeek(dealerCards[0])) {
       setMessage('Dealer checks for blackjack…');
@@ -185,59 +261,185 @@
         setMessage('Dealer has blackjack!');
         return finishRound();
       }
-      setMessage('No dealer blackjack');
+      setMessage(insuranceBet ? `No dealer blackjack. Insurance ${money(insuranceBet)} lost` : 'No dealer blackjack');
       await sleep(DEAL_DELAY);
     }
 
-    if (BJ.isBlackjack(playerCards)) return finishRound();
+    if (BJ.isBlackjack(hands[0].cards)) return finishRound();
 
     phase = 'player';
     render();
     setMessage('Your move');
   }
 
+  function currentHand() { return hands[active]; }
+
   async function hit() {
-    if (phase !== 'player') return;
+    const hand = currentHand();
+    if (phase !== 'player' || !BJ.availableActions(hand, hands.length, bankroll, rules).hit) return;
     phase = 'busy';
     render();
-    await dealTo(playerCards);
-    if (BJ.isBust(playerCards)) {
+    await dealTo(hand.cards);
+    if (BJ.isBust(hand.cards)) {
       setMessage('Bust!');
+      hand.done = true;
       await sleep(DEAL_DELAY);
-      return finishRound();
+      return nextHand();
     }
     phase = 'player';
     render();
-    setMessage('Your move');
+    setMessage(hands.length > 1 ? `Hand ${active + 1}: your move` : 'Your move');
   }
 
   async function stand() {
     if (phase !== 'player') return;
     phase = 'busy';
+    currentHand().done = true;
     render();
-    setMessage("Dealer's turn");
+    await nextHand();
+  }
+
+  async function doubleDown() {
+    const hand = currentHand();
+    if (phase !== 'player' || !BJ.availableActions(hand, hands.length, bankroll, rules).double) return;
+    phase = 'busy';
+    bankroll -= hand.bet;
+    hand.bet *= 2;
+    hand.doubled = true;
+    render();
+    setMessage(`Double down. One card only`);
+    await sleep(DEAL_DELAY);
+    await dealTo(hand.cards);
+    if (BJ.isBust(hand.cards)) {
+      setMessage('Bust!');
+      await sleep(DEAL_DELAY);
+    }
+    hand.done = true;
+    await nextHand();
+  }
+
+  async function split() {
+    const hand = currentHand();
+    if (phase !== 'player' || !BJ.availableActions(hand, hands.length, bankroll, rules).split) return;
+    phase = 'busy';
+    const aces = hand.cards[0].rank === 'A';
+    const newHand = BJ.makeHand([hand.cards.pop()], hand.bet, { fromSplit: true, splitAces: aces });
+    hand.fromSplit = true;
+    hand.splitAces = aces;
+    bankroll -= hand.bet;
+    hands.splice(active + 1, 0, newHand);
+    render();
+    setMessage(aces ? 'Split aces. One card each' : 'Split');
+    await sleep(DEAL_DELAY);
+    await playHand(active);   // 현재 손부터 다시 진행 (두 번째 카드 받기)
+  }
+
+  // active 번째 손을 진행할 준비: 두 번째 카드가 없으면 받고, 할 수 있는 행동이 없으면 자동 스탠드
+  async function playHand(index) {
+    active = index;
+    const hand = hands[index];
+    if (hand.cards.length < 2) await dealTo(hand.cards);
+
+    const can = BJ.availableActions(hand, hands.length, bankroll, rules);
+    if (!can.hit && !can.double && !can.split) {
+      // 에이스 스플릿 후 카드 한 장만 받는 경우 등: 선택할 게 없으니 자동 스탠드
+      hand.done = true;
+      render();
+      await sleep(DEAL_DELAY);
+      return nextHand();
+    }
+    phase = 'player';
+    render();
+    setMessage(hands.length > 1 ? `Hand ${index + 1}: your move` : 'Your move');
+  }
+
+  async function nextHand() {
+    const next = hands.findIndex((h) => !h.done);
+    if (next !== -1) return playHand(next);
+    await dealerTurn();
+  }
+
+  async function dealerTurn() {
+    phase = 'busy';
+    render();
     holeHidden = false;
     render();
-    await sleep(DEAL_DELAY * 1.5);
-    while (BJ.dealerShouldHit(dealerCards, rules)) await dealTo(dealerCards);
+    const anyoneStanding = hands.some((h) => !BJ.isBust(h.cards));
+    if (anyoneStanding) {
+      setMessage("Dealer's turn");
+      await sleep(DEAL_DELAY * 1.5);
+      while (BJ.dealerShouldHit(dealerCards, rules)) await dealTo(dealerCards);
+    } else {
+      await sleep(DEAL_DELAY);   // 모두 버스트면 딜러는 카드를 받지 않고 홀카드만 보여줌
+    }
     finishRound();
   }
 
+  // ---------- 정산 ----------
   function finishRound() {
     holeHidden = false;
-    const { result, payout } = BJ.settle(playerCards, dealerCards, bet, rules);
-    bankroll += payout;
+    const dealerBJ = BJ.isBlackjack(dealerCards);
+    let totalPayout = 0;
+    let totalBet = insuranceBet;
+    const lines = [];
+
+    hands.forEach((hand, i) => {
+      let result, payout;
+      if (evenMoney) {
+        result = 'win'; payout = hand.bet * 2;            // 이븐머니: 딜러 결과와 상관없이 1:1
+      } else {
+        ({ result, payout } = BJ.settle(hand.cards, dealerCards, hand.bet, rules, hand.fromSplit));
+      }
+      hand.result = result;
+      hand.resultLabel = resultTitle(result, evenMoney);
+      totalPayout += payout;
+      totalBet += hand.bet;
+      if (hands.length > 1) lines.push(`Hand ${i + 1}: ${hand.resultLabel} ${signed(payout - hand.bet)}`);
+    });
+
+    if (insuranceBet) {
+      const insPay = BJ.insurancePayout(insuranceBet, dealerBJ);
+      totalPayout += insPay;
+      lines.push(`Insurance: ${dealerBJ ? 'wins' : 'loses'} ${signed(insPay - insuranceBet)}`);
+    }
+
+    bankroll += totalPayout;
     phase = 'result';
     saveState();
     render();
-    showResult(result, payout);
+    showResult(totalPayout - totalBet, lines);
+  }
+
+  function resultTitle(result, isEvenMoney) {
+    if (isEvenMoney) return 'Even Money';
+    return { blackjack: 'Blackjack!', win: 'Win', lose: 'Lose', push: 'Push' }[result];
+  }
+
+  function showResult(net, lines) {
+    let title, cls;
+    if (hands.length === 1 && !insuranceBet) {
+      const h = hands[0];
+      title = evenMoney ? 'Even Money' : { blackjack: 'Blackjack!', win: 'You Win', lose: 'You Lose', push: 'Push' }[h.result];
+      cls = h.result;
+    } else {
+      title = net > 0 ? 'You Win' : net < 0 ? 'You Lose' : 'Break Even';
+      cls = net > 0 ? 'win' : net < 0 ? 'lose' : 'push';
+    }
+    el.resultTitle.textContent = title;
+    el.resultAmount.textContent = net === 0 ? (title === 'Push' ? 'Bet returned' : 'Net $0') : signed(net);
+    el.resultDetail.innerHTML = lines.map((l) => `<div>${l}</div>`).join('');
+    el.resultDetail.classList.toggle('hidden', lines.length === 0);
+    el.result.className = `result ${cls}`;
+    setMessage('');
   }
 
   function nextRound() {
     bet = 0;
-    playerCards = [];
+    hands = [];
     dealerCards = [];
     holeHidden = true;
+    insuranceBet = 0;
+    evenMoney = false;
     phase = 'betting';
     clearTable();
     render();
@@ -269,7 +471,21 @@
   el.refillBtn.addEventListener('click', refill);
   el.hitBtn.addEventListener('click', hit);
   el.standBtn.addEventListener('click', stand);
+  el.doubleBtn.addEventListener('click', doubleDown);
+  el.splitBtn.addEventListener('click', split);
+  el.insuranceBtn.addEventListener('click', () => afterInsurance(true));
+  el.noInsuranceBtn.addEventListener('click', () => afterInsurance(false));
   el.nextBtn.addEventListener('click', nextRound);
+
+  // 테스트용: 주소 뒤에 ?debug 를 붙이면 다음에 나올 카드를 정할 수 있음
+  // 예: __rig('8♠','A♦','8♥','K♣')  → 플레이어 8, 딜러 A, 플레이어 8, 딜러 K 순서
+  if (location.search.includes('debug')) {
+    window.__rig = (...specs) => {
+      const cards = specs.map((s) => ({ rank: s.slice(0, -1), suit: s.slice(-1) }));
+      shoe.cards.splice(shoe.next, 0, ...cards);
+      return `${cards.length} cards rigged`;
+    };
+  }
 
   render();
 })();
