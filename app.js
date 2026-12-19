@@ -4,6 +4,7 @@
 (() => {
   const rules = { ...BJ.DEFAULT_RULES };
   const DEAL_DELAY = 500;                 // 카드 한 장 사이의 간격(ms). 나중에 설정에서 조절
+  const SHOW_TOTALS_DURING_PLAY = false;  // 플레이 중 합계 표시 여부. 나중에 설정에서 조절
   const STORAGE_KEY = 'blackjack-practice';
 
   // ---------- 저장/불러오기 (브라우저에 저장) ----------
@@ -85,10 +86,17 @@
     renderCards(el.dealerCards, dealerCards, holeHidden);
     renderCards(el.playerCards, playerCards, false);
 
-    el.playerTotal.textContent = BJ.describeHand(playerCards);
-    if (dealerCards.length === 0) el.dealerTotal.textContent = '';
-    else if (holeHidden) el.dealerTotal.textContent = BJ.describeHand([dealerCards[0]]);
-    else el.dealerTotal.textContent = BJ.describeHand(dealerCards);
+    // 합계는 직접 더하는 연습이 되도록 플레이 중에는 숨기고, 판이 끝난 뒤에만 보여줌
+    const showTotals = SHOW_TOTALS_DURING_PLAY || phase === 'result';
+    if (!showTotals) {
+      el.playerTotal.textContent = '';
+      el.dealerTotal.textContent = '';
+    } else {
+      el.playerTotal.textContent = BJ.describeHand(playerCards);
+      if (dealerCards.length === 0) el.dealerTotal.textContent = '';
+      else if (holeHidden) el.dealerTotal.textContent = BJ.describeHand([dealerCards[0]]);
+      else el.dealerTotal.textContent = BJ.describeHand(dealerCards);
+    }
 
     el.panelBetting.classList.toggle('hidden', phase !== 'betting');
     el.panelPlay.classList.toggle('hidden', phase !== 'player' && phase !== 'busy');
