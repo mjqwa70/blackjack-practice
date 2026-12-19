@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b5d3a">
+  <title>블랙잭 연습</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 상단: 잔고와 슈 정보 -->
+  <header class="topbar">
+    <div class="bankroll">잔고 <strong id="bankroll">$300</strong></div>
+    <div class="shoe-info" id="shoe-info">6덱 슈</div>
+  </header>
+
+  <!-- 테이블 -->
+  <main class="table">
+    <section class="seat dealer">
+      <div class="seat-label">딜러 <span class="total" id="dealer-total"></span></div>
+      <div class="cards" id="dealer-cards"></div>
+    </section>
+
+    <div class="message" id="message">칩을 눌러 베팅하세요</div>
+
+    <section class="seat player">
+      <div class="cards" id="player-cards"></div>
+      <div class="seat-label">나 <span class="total" id="player-total"></span></div>
+      <div class="bet-spot">
+        <span class="bet-label">베팅</span>
+        <strong id="bet">$0</strong>
+      </div>
+    </section>
+
+    <!-- 매 판 결과 -->
+    <div class="result hidden" id="result">
+      <div class="result-title" id="result-title"></div>
+      <div class="result-amount" id="result-amount"></div>
+    </div>
+  </main>
+
+  <!-- 하단 조작부 -->
+  <footer class="controls">
+    <!-- 베팅 단계 -->
+    <div class="panel" id="panel-betting">
+      <div class="chips" id="chips">
+        <button class="chip chip-1" data-value="1">$1</button>
+        <button class="chip chip-5" data-value="5">$5</button>
+        <button class="chip chip-25" data-value="25">$25</button>
+        <button class="chip chip-100" data-value="100">$100</button>
+      </div>
+      <div class="row">
+        <button class="btn secondary" id="clear-btn">지우기</button>
+        <button class="btn secondary" id="rebet-btn">같은 금액 다시 베팅</button>
+      </div>
+      <button class="btn primary big" id="deal-btn">딜 (Deal)</button>
+      <button class="btn warning big hidden" id="refill-btn">자금 다시 채우기 ($300)</button>
+    </div>
+
+    <!-- 플레이 단계 -->
+    <div class="panel hidden" id="panel-play">
+      <div class="row">
+        <button class="btn action big" id="hit-btn">히트<small>Hit</small></button>
+        <button class="btn action big" id="stand-btn">스탠드<small>Stand</small></button>
+      </div>
+      <div class="row">
+        <button class="btn action big" id="double-btn" disabled>더블<small>Double</small></button>
+        <button class="btn action big" id="split-btn" disabled>스플릿<small>Split</small></button>
+      </div>
+    </div>
+
+    <!-- 결과 단계 -->
+    <div class="panel hidden" id="panel-result">
+      <button class="btn primary big" id="next-btn">다음 판</button>
+    </div>
+  </footer>
+
+  <script src="game.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
