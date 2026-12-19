@@ -50,11 +50,11 @@
 
   // ---------- 표시 문구 ----------
   test('표시 문구: 소프트/하드/버스트/블랙잭', () => {
-    assertEqual(BJ.describeHand(hand('A', '6')), '소프트 17 (A+6)');
-    assertEqual(BJ.describeHand(hand('A', '6', '2')), '소프트 19');
+    assertEqual(BJ.describeHand(hand('A', '6')), 'Soft 17 (A+6)');
+    assertEqual(BJ.describeHand(hand('A', '6', '2')), 'Soft 19');
     assertEqual(BJ.describeHand(hand('10', '7')), '17');
-    assertEqual(BJ.describeHand(hand('10', '10', '5')), '25 버스트');
-    assertEqual(BJ.describeHand(hand('A', 'K')), '블랙잭!');
+    assertEqual(BJ.describeHand(hand('10', '10', '5')), '25 Bust');
+    assertEqual(BJ.describeHand(hand('A', 'K')), 'Blackjack!');
     assertEqual(BJ.describeHand([]), '');
   });
 
@@ -138,10 +138,10 @@
 
   // ---------- 베팅 검사 ----------
   test('베팅 검사: 최소/최대/잔고', () => {
-    assertEqual(BJ.betProblem(0, 300, R), '칩을 눌러 베팅하세요');
-    assertEqual(BJ.betProblem(10, 300, R), '최소 베팅은 $15입니다');
-    assertEqual(BJ.betProblem(600, 1000, R), '최대 베팅은 $500입니다');
-    assertEqual(BJ.betProblem(100, 50, R), '잔고가 부족합니다');
+    assertEqual(BJ.betProblem(0, 300, R), 'Tap chips to place your bet');
+    assertEqual(BJ.betProblem(10, 300, R), 'Minimum bet is $15');
+    assertEqual(BJ.betProblem(600, 1000, R), 'Maximum bet is $500');
+    assertEqual(BJ.betProblem(100, 50, R), 'Not enough bankroll');
     assertEqual(BJ.betProblem(15, 300, R), null);
     assertEqual(BJ.betProblem(500, 500, R), null);
   });

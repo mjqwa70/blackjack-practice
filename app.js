@@ -81,7 +81,7 @@
   function render() {
     el.bankroll.textContent = money(bankroll);
     el.bet.textContent = money(bet);
-    el.shoeInfo.textContent = `${rules.decks}덱 슈 · 남은 카드 ${BJ.cardsRemaining(shoe)}장`;
+    el.shoeInfo.textContent = `${rules.decks}-deck shoe · ${BJ.cardsRemaining(shoe)} cards left`;
 
     renderCards(el.dealerCards, dealerCards, holeHidden);
     renderCards(el.playerCards, playerCards, false);
@@ -120,22 +120,22 @@
     }
     el.clearBtn.disabled = bet === 0;
     el.rebetBtn.disabled = broke || lastBet === 0 || lastBet > bankroll;
-    el.rebetBtn.textContent = lastBet ? `같은 금액 다시 베팅 (${money(lastBet)})` : '같은 금액 다시 베팅';
+    el.rebetBtn.textContent = lastBet ? `Rebet ${money(lastBet)}` : 'Rebet';
 
     const problem = BJ.betProblem(bet, bankroll, rules);
     el.dealBtn.disabled = !!problem;
-    if (broke) setMessage(`잔고가 테이블 미니멈(${money(rules.minBet)})보다 적습니다`);
-    else setMessage(problem || `${money(bet)} 베팅. 딜을 누르세요`);
+    if (broke) setMessage(`Bankroll is below the table minimum (${money(rules.minBet)})`);
+    else setMessage(problem || `Betting ${money(bet)}. Tap Deal`);
   }
 
   function setMessage(text) { el.message.textContent = text; }
 
   function showResult(result, payout) {
-    const titles = { blackjack: '블랙잭!', win: '승리', lose: '패배', push: '푸시 (무승부)' };
+    const titles = { blackjack: 'Blackjack!', win: 'You Win', lose: 'You Lose', push: 'Push' };
     const net = payout - bet;
     let amount;
-    if (result === 'push') amount = `${money(bet)} 돌려받음`;
-    else if (net > 0) amount = `+${money(net)} · 총 ${money(payout)} 받음`;
+    if (result === 'push') amount = `${money(bet)} returned`;
+    else if (net > 0) amount = `+${money(net)} · ${money(payout)} paid`;
     else amount = `-${money(bet)}`;
     el.resultTitle.textContent = titles[result];
     el.resultAmount.textContent = amount;
@@ -156,7 +156,7 @@
     render();
 
     if (BJ.needsShuffle(shoe)) {
-      setMessage('카드를 다시 섞습니다…');
+      setMessage('Shuffling the shoe…');
       shoe = BJ.createShoe(rules);
       await sleep(DEAL_DELAY * 2);
     }
@@ -169,7 +169,7 @@
     holeHidden = true;
     clearTable();
     render();
-    setMessage('카드를 나눠주는 중…');
+    setMessage('Dealing…');
 
     // 실제 테이블 순서: 플레이어 → 딜러 → 플레이어 → 딜러(엎은 카드)
     await dealTo(playerCards);
@@ -179,13 +179,13 @@
 
     // 딜러가 A나 10을 보이면 블랙잭인지 먼저 확인
     if (BJ.dealerShouldPeek(dealerCards[0])) {
-      setMessage('딜러가 블랙잭인지 확인합니다…');
+      setMessage('Dealer checks for blackjack…');
       await sleep(DEAL_DELAY * 2);
       if (BJ.isBlackjack(dealerCards)) {
-        setMessage('딜러 블랙잭!');
+        setMessage('Dealer has blackjack!');
         return finishRound();
       }
-      setMessage('딜러는 블랙잭이 아닙니다');
+      setMessage('No dealer blackjack');
       await sleep(DEAL_DELAY);
     }
 
@@ -193,7 +193,7 @@
 
     phase = 'player';
     render();
-    setMessage('어떻게 하시겠어요?');
+    setMessage('Your move');
   }
 
   async function hit() {
@@ -202,20 +202,20 @@
     render();
     await dealTo(playerCards);
     if (BJ.isBust(playerCards)) {
-      setMessage('버스트!');
+      setMessage('Bust!');
       await sleep(DEAL_DELAY);
       return finishRound();
     }
     phase = 'player';
     render();
-    setMessage('어떻게 하시겠어요?');
+    setMessage('Your move');
   }
 
   async function stand() {
     if (phase !== 'player') return;
     phase = 'busy';
     render();
-    setMessage('딜러 차례입니다');
+    setMessage("Dealer's turn");
     holeHidden = false;
     render();
     await sleep(DEAL_DELAY * 1.5);

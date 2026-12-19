@@ -54,7 +54,7 @@ const BJ = (() => {
   }
 
   function drawCard(shoe) {
-    if (shoe.next >= shoe.cards.length) throw new Error('슈에 카드가 없습니다');
+    if (shoe.next >= shoe.cards.length) throw new Error('The shoe is empty');
     return shoe.cards[shoe.next++];
   }
 
@@ -91,18 +91,18 @@ const BJ = (() => {
     return handValue(cards).total > 21;
   }
 
-  // 화면 표시용 문구. 예: "17", "소프트 17 (A+6)", "25 버스트", "블랙잭!"
+  // 화면 표시용 문구. 예: "17", "Soft 17 (A+6)", "25 Bust", "Blackjack!"
   function describeHand(cards) {
     if (cards.length === 0) return '';
     const { total, soft } = handValue(cards);
-    if (total > 21) return `${total} 버스트`;
-    if (isBlackjack(cards)) return '블랙잭!';
+    if (total > 21) return `${total} Bust`;
+    if (isBlackjack(cards)) return 'Blackjack!';
     if (!soft) return `${total}`;
     if (cards.length === 2) {
       const other = cards.find((c) => c.rank !== 'A');
-      return `소프트 ${total} (A+${other ? other.rank : 'A'})`;
+      return `Soft ${total} (A+${other ? other.rank : 'A'})`;
     }
-    return `소프트 ${total}`;
+    return `Soft ${total}`;
   }
 
   // ---------- 딜러 ----------
@@ -147,10 +147,10 @@ const BJ = (() => {
   // ---------- 베팅 검사 ----------
   // 베팅할 수 있으면 null, 아니면 이유 문자열을 돌려줌
   function betProblem(bet, bankroll, rules) {
-    if (bet <= 0) return '칩을 눌러 베팅하세요';
-    if (bet < rules.minBet) return `최소 베팅은 $${rules.minBet}입니다`;
-    if (bet > rules.maxBet) return `최대 베팅은 $${rules.maxBet}입니다`;
-    if (bet > bankroll) return '잔고가 부족합니다';
+    if (bet <= 0) return 'Tap chips to place your bet';
+    if (bet < rules.minBet) return `Minimum bet is $${rules.minBet}`;
+    if (bet > rules.maxBet) return `Maximum bet is $${rules.maxBet}`;
+    if (bet > bankroll) return 'Not enough bankroll';
     return null;
   }
 
