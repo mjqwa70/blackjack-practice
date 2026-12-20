@@ -21,7 +21,8 @@
     <div class="toolbar">
       <button class="btn small secondary" id="chart-btn">Chart</button>
       <button class="btn small secondary" id="stats-btn">Stats</button>
-      <button class="btn small secondary" id="coach-btn">Coach: Mistakes</button>
+      <button class="btn small secondary" id="coach-btn">Coach: On</button>
+      <button class="btn small secondary" id="guide-btn" aria-label="Real table guide">?</button>
       <button class="btn small secondary" id="settings-btn" aria-label="Settings">⚙</button>
     </div>
   </header>
@@ -118,6 +119,72 @@
     <div id="chart-tables"></div>
     <div class="legend" id="chart-legend"></div>
     <p class="overlay-note">Dealer's up card runs across the top; your hand runs down the side. Source: wizardofodds.com basic strategy for these rules.</p>
+  </div>
+
+  <!-- 실제 테이블 안내 -->
+  <div class="overlay hidden" id="guide-view">
+    <div class="overlay-header">
+      <div>
+        <h2>At the Real Table</h2>
+        <div class="overlay-sub">What this app can't practice for you</div>
+      </div>
+      <button class="btn small secondary" id="guide-close-btn">Close</button>
+    </div>
+
+    <h3>Before you sit down</h3>
+    <ul class="guide-list">
+      <li><strong>Read the placard.</strong> It shows the minimum and maximum bet and the blackjack payout. Look for <em>"Blackjack pays 3 to 2"</em>. Skip tables that pay 6 to 5.</li>
+      <li><strong>Check the soft 17 rule.</strong> The felt says either <em>"Dealer must stand on all 17s"</em> (S17) or <em>"Dealer must hit soft 17"</em> (H17). Then set it in ⚙ Settings so your practice matches.</li>
+      <li><strong>Buy in.</strong> Put your cash flat on the felt, outside the betting circle. Never hand it to the dealer. The dealer counts it in front of the camera and pushes you chips.</li>
+      <li><strong>Wait for the next hand.</strong> Place your bet in the circle before the dealer starts dealing. Once the first card is out, the bet is locked.</li>
+    </ul>
+
+    <h3>Hand signals</h3>
+    <p class="guide-intro">In a face-up shoe game you never touch the cards. The cameras must see your signal, so use your hand, not just your voice.</p>
+    <div class="signals">
+      <div class="signal"><div class="signal-icon">👆</div><div><strong>Hit</strong><span>Tap the felt behind your cards with one finger.</span></div></div>
+      <div class="signal"><div class="signal-icon">✋</div><div><strong>Stand</strong><span>Wave your flat hand sideways over your cards, palm down.</span></div></div>
+      <div class="signal"><div class="signal-icon">☝️</div><div><strong>Double</strong><span>Place a matching stack of chips <em>next to</em> your bet, not on top of it, and hold up one finger.</span></div></div>
+      <div class="signal"><div class="signal-icon">✌️</div><div><strong>Split</strong><span>Place a matching stack next to your bet and make a V with two fingers.</span></div></div>
+      <div class="signal"><div class="signal-icon">🛡️</div><div><strong>Insurance</strong><span>When the dealer asks, slide up to half your bet onto the "Insurance pays 2 to 1" line. Basic strategy: don't.</span></div></div>
+      <div class="signal"><div class="signal-icon">🏳️</div><div><strong>Surrender</strong><span>Only where allowed. Say "surrender" and draw a short line behind your bet with your finger.</span></div></div>
+    </div>
+
+    <h3>Table etiquette</h3>
+    <ul class="guide-list">
+      <li>Don't touch your chips in the betting circle after the first card is dealt.</li>
+      <li>Don't touch the cards in a face-up game. In a hand-held single or double deck game you may hold them with one hand only.</li>
+      <li>Let the dealer do the paying and the stacking. Pick up your winnings after the dealer has paid everyone.</li>
+      <li>Keep drinks, phones and bags off the felt. Most casinos don't allow phones at the table while a hand is in play.</li>
+      <li>Tipping ("a toke") is optional. Place a chip in front of your bet for the dealer, or say "This is for you."</li>
+      <li>When you leave, push your small chips forward and say "Color up, please." The dealer trades them for larger chips you cash out at the cage.</li>
+    </ul>
+
+    <h3>Useful phrases</h3>
+    <dl class="glossary">
+      <dt>"What's the minimum here?"</dt><dd>Ask before sitting.</dd>
+      <dt>"Does the dealer hit or stand on soft 17?"</dt><dd>The one rule that changes your strategy chart.</dd>
+      <dt>"Change, please."</dt><dd>When you put cash down to buy chips.</dd>
+      <dt>"No thanks, I'll play it out."</dt><dd>Declining even money.</dd>
+      <dt>"Color up, please."</dt><dd>When you're leaving the table.</dd>
+    </dl>
+
+    <h3>Glossary</h3>
+    <dl class="glossary">
+      <dt>Bust</dt><dd>A hand over 21. It loses right away, even if the dealer busts later.</dd>
+      <dt>Push</dt><dd>A tie with the dealer. You get your bet back.</dd>
+      <dt>Soft hand</dt><dd>A hand with an ace counted as 11, e.g. A+6 = soft 17. It can't bust on the next card.</dd>
+      <dt>Hard hand</dt><dd>A hand with no ace, or an ace that must count as 1, e.g. 10+7 or A+6+10 = hard 17.</dd>
+      <dt>Blackjack / Natural</dt><dd>An ace and a ten-value card as your first two cards. Pays 3 to 2. A 21 made after splitting is not a blackjack.</dd>
+      <dt>Shoe</dt><dd>The box the dealer deals from. It holds several decks, usually six.</dd>
+      <dt>Cut card</dt><dd>A colored card placed in the shoe. When it comes out, the dealer finishes the round and shuffles.</dd>
+      <dt>Up card</dt><dd>The dealer's face-up card. Basic strategy is based on it.</dd>
+      <dt>Hole card</dt><dd>The dealer's face-down card. The dealer peeks at it when showing an ace or ten.</dd>
+      <dt>Even money</dt><dd>Taking 1 to 1 on your blackjack when the dealer shows an ace, instead of risking a push. Same thing as insurance.</dd>
+      <dt>Toke</dt><dd>A tip for the dealer.</dd>
+      <dt>Color up</dt><dd>Trading many small chips for a few larger ones before leaving.</dd>
+      <dt>Pit boss / Floor</dt><dd>The supervisor behind the dealers. Ask them about rules or disputes.</dd>
+    </dl>
   </div>
 
   <!-- 설정 -->

@@ -268,6 +268,28 @@ body {
 .legend span.key { display: inline-block; min-width: 30px; padding: 2px 4px; border-radius: 4px; text-align: center; font-weight: 700; margin-right: 6px; color: #fff; }
 @media (min-width: 600px) { .overlay { max-width: 480px; left: 50%; transform: translateX(-50%); } }
 
+/* ---------- 실제 테이블 안내 ---------- */
+.guide-list { padding-left: 18px; margin: 6px 0 12px; font-size: 14px; line-height: 1.5; }
+.guide-list li { margin-bottom: 8px; }
+.guide-list em, .signal em { font-style: normal; color: #ffd966; }
+.guide-intro { font-size: 14px; line-height: 1.5; opacity: 0.9; margin: 4px 0 10px; }
+.signals { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.signal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.signal-icon { font-size: 30px; width: 40px; text-align: center; flex-shrink: 0; }
+.signal strong { display: block; font-size: 15px; margin-bottom: 2px; }
+.glossary { margin: 6px 0 14px; font-size: 14px; line-height: 1.45; }
+.glossary dt { font-weight: 700; color: #ffd966; margin-top: 8px; }
+.glossary dd { margin: 2px 0 0; opacity: 0.9; }
+
 /* ---------- 설정 화면 ---------- */
 .setting {
   display: flex;

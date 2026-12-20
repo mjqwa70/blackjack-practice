@@ -47,7 +47,7 @@
 
   // 코치 모드: hint(선택 전에 힌트 버튼) | mistakes(틀렸을 때만 알려줌, 기본값) | off(실전처럼)
   const COACH_MODES = ['mistakes', 'hint', 'off'];
-  const COACH_LABELS = { mistakes: 'Coach: Mistakes', hint: 'Coach: Hints', off: 'Coach: Off' };
+  const COACH_LABELS = { mistakes: 'Coach: On', hint: 'Coach: Hints', off: 'Coach: Off' };
   if (saved.prefs) {
     if (COACH_MODES.includes(saved.prefs.coachMode)) prefs.coachMode = saved.prefs.coachMode;
     if (SPEEDS[saved.prefs.speed]) prefs.speed = saved.prefs.speed;
@@ -87,6 +87,7 @@
     chartBtn: $('chart-btn'), coachBtn: $('coach-btn'),
     chartView: $('chart-view'), chartRules: $('chart-rules'), chartTables: $('chart-tables'), chartLegend: $('chart-legend'), chartCloseBtn: $('chart-close-btn'),
     statsBtn: $('stats-btn'), statsView: $('stats-view'), statsBody: $('stats-body'), statsCloseBtn: $('stats-close-btn'), statsResetBtn: $('stats-reset-btn'),
+    guideBtn: $('guide-btn'), guideView: $('guide-view'), guideCloseBtn: $('guide-close-btn'),
     settingsBtn: $('settings-btn'), settingsView: $('settings-view'), settingsCloseBtn: $('settings-close-btn'), settingsNote: $('settings-note'),
     resetBankrollBtn: $('reset-bankroll-btn'), defaultRulesBtn: $('default-rules-btn'),
     settingInputs: Array.from(document.querySelectorAll('#settings-view [data-rule], #settings-view [data-pref]')),
@@ -758,6 +759,10 @@
   }
   function closeSettings() { el.settingsView.classList.add('hidden'); }
 
+  // ---------- 실제 테이블 안내 ----------
+  function openGuide() { el.guideView.scrollTop = 0; el.guideView.classList.remove('hidden'); }
+  function closeGuide() { el.guideView.classList.add('hidden'); }
+
   function resetBankroll() {
     if (phase !== 'betting') { settingsNote('Finish the current hand first'); return; }
     bankroll = rules.startingBankroll;
@@ -805,12 +810,14 @@
   el.statsBtn.addEventListener('click', openStats);
   el.statsCloseBtn.addEventListener('click', closeStats);
   el.statsResetBtn.addEventListener('click', resetStats);
+  el.guideBtn.addEventListener('click', openGuide);
+  el.guideCloseBtn.addEventListener('click', closeGuide);
   el.settingsBtn.addEventListener('click', openSettings);
   el.settingsCloseBtn.addEventListener('click', closeSettings);
   el.resetBankrollBtn.addEventListener('click', resetBankroll);
   el.defaultRulesBtn.addEventListener('click', restoreDefaultRules);
   for (const input of el.settingInputs) input.addEventListener('change', () => onSettingChange(input));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChart(); closeStats(); closeSettings(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChart(); closeStats(); closeSettings(); closeGuide(); } });
 
   // 테스트용: 주소 뒤에 ?debug 를 붙이면 다음에 나올 카드를 정할 수 있음
   // 예: __rig('8♠','A♦','8♥','K♣')  → 플레이어 8, 딜러 A, 플레이어 8, 딜러 K 순서
