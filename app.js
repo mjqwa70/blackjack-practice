@@ -45,7 +45,7 @@
   let bankroll = typeof saved.bankroll === 'number' ? saved.bankroll : rules.startingBankroll;
   let lastBet = saved.lastBet || 0;
 
-  // 코치 모드: hint(선택 전에 힌트 버튼) | mistakes(틀렸을 때만 알려줌, 기본값) | off(실전처럼)
+  // 코치 모드: hint(선택하기 전에 정답을 보여줌) | mistakes(틀렸을 때만 알려줌, 기본값) | off(실전처럼)
   const COACH_MODES = ['mistakes', 'hint', 'off'];
   const COACH_LABELS = { mistakes: 'Coach: On', hint: 'Coach: Hints', off: 'Coach: Off' };
   if (saved.prefs) {
@@ -83,7 +83,6 @@
     insuranceBtn: $('insurance-btn'), noInsuranceBtn: $('no-insurance-btn'), insuranceTitle: $('insurance-title'),
     nextBtn: $('next-btn'),
     coach: $('coach'), coachTitle: $('coach-title'), coachText: $('coach-text'),
-    hintBtn: $('hint-btn'), insuranceHintBtn: $('insurance-hint-btn'),
     chartBtn: $('chart-btn'), coachBtn: $('coach-btn'),
     chartView: $('chart-view'), chartRules: $('chart-rules'), chartTables: $('chart-tables'), chartLegend: $('chart-legend'), chartCloseBtn: $('chart-close-btn'),
     statsBtn: $('stats-btn'), statsView: $('stats-view'), statsBody: $('stats-body'), statsCloseBtn: $('stats-close-btn'), statsResetBtn: $('stats-reset-btn'),
@@ -192,9 +191,11 @@
     el.panelResult.classList.toggle('hidden', phase !== 'result');
 
     el.coachBtn.textContent = COACH_LABELS[prefs.coachMode];
-    el.hintBtn.classList.toggle('hidden', prefs.coachMode !== 'hint');
-    el.hintBtn.disabled = phase !== 'player';
-    el.insuranceHintBtn.classList.toggle('hidden', prefs.coachMode !== 'hint');
+    // Hints 모드: 선택할 차례가 되면 기본 전략의 정답을 바로 보여줌 (행동하기 전에)
+    if (prefs.coachMode === 'hint') {
+      if (phase === 'player') showHint();
+      else if (phase === 'insurance') showInsuranceHint();
+    }
     el.refillBtn.textContent = `Refill Bankroll (${money(rules.startingBankroll)})`;
 
     if (phase === 'betting') renderBetting();
@@ -282,10 +283,11 @@
   }
 
   // ---------- 진행 ----------
-  async function dealTo(cards) {
+  // 카드 한 장을 놓음. pause=false면 놓은 뒤 쉬지 않음 (바로 플레이어 차례가 올 때)
+  async function dealTo(cards, pause = true) {
     cards.push(BJ.drawCard(shoe));
     render();
-    await sleep(dealDelay());
+    if (pause) await sleep(dealDelay());
   }
 
   async function deal() {
@@ -319,7 +321,7 @@
     await dealTo(hands[0].cards);
     await dealTo(dealerCards);
     await dealTo(hands[0].cards);
-    await dealTo(dealerCards);
+    await dealTo(dealerCards, false);
 
     // 딜러가 A를 보이면 인슈어런스(플레이어가 블랙잭이면 이븐머니)를 먼저 물어봄
     if (dealerCards[0].rank === 'A') {
@@ -364,22 +366,22 @@
 
   async function afterInitialDeal() {
     // 딜러가 A나 10을 보이면 블랙잭인지 먼저 확인
+    let note = '';
     if (BJ.dealerShouldPeek(dealerCards[0])) {
       setMessage('Dealer checks for blackjack…');
-      await sleep(dealDelay() * 2);
+      await sleep(dealDelay() * 1.5);
       if (BJ.isBlackjack(dealerCards)) {
         setMessage('Dealer has blackjack!');
         return finishRound();
       }
-      setMessage(insuranceBet ? `No dealer blackjack. Insurance ${money(insuranceBet)} lost` : 'No dealer blackjack');
-      await sleep(dealDelay());
+      note = insuranceBet ? `No dealer blackjack. Insurance ${money(insuranceBet)} lost. ` : 'No dealer blackjack. ';
     }
 
     if (BJ.isBlackjack(hands[0].cards)) return finishRound();
 
     phase = 'player';
     render();
-    setMessage('Your move');
+    setMessage(note + 'Your move');   // 확인 결과를 보여주되, 버튼은 바로 켬
   }
 
   function currentHand() { return hands[active]; }
@@ -390,7 +392,7 @@
     checkDecision('hit');
     phase = 'busy';
     render();
-    await dealTo(hand.cards);
+    await dealTo(hand.cards, false);
     if (BJ.isBust(hand.cards)) {
       setMessage('Bust!');
       hand.done = true;
@@ -466,7 +468,7 @@
   async function playHand(index) {
     active = index;
     const hand = hands[index];
-    if (hand.cards.length < 2) await dealTo(hand.cards);
+    if (hand.cards.length < 2) await dealTo(hand.cards, false);
 
     const can = BJ.availableActions(hand, hands.length, bankroll, rules);
     if (!can.hit && !can.double && !can.split) {
@@ -536,6 +538,15 @@
     bankroll += totalPayout;
     phase = 'result';
     saveState();
+
+    // 코치 배너는 판이 끝나면 내리고, 이번 판의 실수는 결과 상자에 정리해서 보여줌
+    hideCoach();
+    if (prefs.coachMode !== 'off') {
+      const name = (a) => STRATEGY.ACTION_NAMES[a] || (a === 'decline' ? 'Decline' : a === 'take' ? 'Take' : a);
+      for (const d of roundDecisions) {
+        if (!d.correct) lines.push(`<span class="coach-line">Coach: ${d.situation} → ${name(d.recommended)}, not ${name(d.chosen)}</span>`);
+      }
+    }
 
     // 기록에 더하기
     stats = Stats.recordRound(stats, {
@@ -839,8 +850,6 @@
   el.insuranceBtn.addEventListener('click', () => afterInsurance(true));
   el.noInsuranceBtn.addEventListener('click', () => afterInsurance(false));
   el.nextBtn.addEventListener('click', nextRound);
-  el.hintBtn.addEventListener('click', showHint);
-  el.insuranceHintBtn.addEventListener('click', showInsuranceHint);
   el.coachBtn.addEventListener('click', cycleCoachMode);
   el.chartBtn.addEventListener('click', openChart);
   el.chartCloseBtn.addEventListener('click', closeChart);

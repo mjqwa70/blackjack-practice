@@ -235,6 +235,7 @@ body {
   line-height: 1.5;
   text-align: left;
 }
+.result-detail .coach-line { color: #ff8a80; }
 .result.lose .result-title { color: #ff8a80; }
 .result.win .result-title, .result.blackjack .result-title { color: #b9f6ca; }
 
@@ -263,7 +264,6 @@ body {
 .coach-title { font-weight: 800; font-size: 15px; margin-bottom: 2px; }
 .coach.bad .coach-title { color: #ff8a80; }
 .coach.hint .coach-title { color: #80deea; }
-.btn.hint { background: #00695c; min-height: 44px; font-size: 15px; }
 
 /* ---------- 전략표 화면 ---------- */
 .overlay {

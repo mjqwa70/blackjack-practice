@@ -9,7 +9,7 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div id="app">
@@ -80,7 +80,6 @@
 
     <!-- 플레이 단계 -->
     <div class="panel hidden" id="panel-play">
-      <button class="btn hint hidden" id="hint-btn">Hint: what does basic strategy say?</button>
       <div class="row">
         <button class="btn action big" id="hit-btn">Hit</button>
         <button class="btn action big" id="stand-btn">Stand</button>
@@ -95,7 +94,6 @@
     <!-- 인슈어런스 / 이븐머니 -->
     <div class="panel hidden" id="panel-insurance">
       <div class="panel-title" id="insurance-title">Dealer shows an Ace. Insurance?</div>
-      <button class="btn hint hidden" id="insurance-hint-btn">Hint: what does basic strategy say?</button>
       <div class="row">
         <button class="btn warning big" id="insurance-btn">Insurance</button>
         <button class="btn action big" id="no-insurance-btn">No Insurance</button>
@@ -202,8 +200,8 @@
     <h3>Practice</h3>
     <label class="setting"><span>Coach</span>
       <select data-pref="coachMode">
-        <option value="mistakes">Mistakes only</option>
-        <option value="hint">Hints + mistakes</option>
+        <option value="mistakes">Mistakes only (after you act)</option>
+        <option value="hint">Show right play first</option>
         <option value="off">Off (real table)</option>
       </select></label>
     <label class="setting"><span>Dealing speed</span>
@@ -261,7 +259,7 @@
       <button class="btn secondary" id="reset-bankroll-btn">Reset Bankroll</button>
       <button class="btn secondary" id="default-rules-btn">Default Rules</button>
     </div>
-    <div class="version">Version 4</div>
+    <div class="version">Version 5</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -288,9 +286,9 @@
   </div>
 
 </div>
-  <script src="game.js?v=4"></script>
-  <script src="strategy.js?v=4"></script>
-  <script src="stats.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="game.js?v=5"></script>
+  <script src="strategy.js?v=5"></script>
+  <script src="stats.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
