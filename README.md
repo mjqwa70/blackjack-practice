@@ -4,7 +4,17 @@
 설치할 것이 없고, 브라우저에서 `index.html`을 열면 바로 실행됩니다.
 기획서는 `blackjack-practice-app.md`에 있습니다. 화면 언어는 영어입니다.
 
-## 실행 방법
+## 바로 쓰기 (인터넷 주소)
+
+**https://mjqwa70.github.io/blackjack-practice/**
+
+위 주소를 아이폰이나 컴퓨터 브라우저에서 열면 설치 없이 바로 됩니다. 가족·친구에게 이 주소만 보내면 됩니다.
+
+아이폰에서 앱처럼 쓰려면: Safari로 열고 → 공유 버튼(네모에 화살표) → **홈 화면에 추가**.
+
+코드를 고쳐서 `git push`하면 1~2분 뒤 이 주소에 반영됩니다. (GitHub Pages, 저장소: https://github.com/mjqwa70/blackjack-practice)
+
+## 실행 방법 (내 컴퓨터에서)
 
 ### Mac에서
 Finder에서 `index.html`을 두 번 클릭하면 브라우저에서 열립니다.
