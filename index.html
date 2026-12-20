@@ -9,9 +9,10 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
+<div id="app">
   <!-- 상단: 잔고와 슈 정보 -->
   <header class="topbar">
     <div class="status">
@@ -260,6 +261,7 @@
       <button class="btn secondary" id="reset-bankroll-btn">Reset Bankroll</button>
       <button class="btn secondary" id="default-rules-btn">Default Rules</button>
     </div>
+    <div class="version">Version 3</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -275,9 +277,10 @@
     <button class="btn warning" id="stats-reset-btn">Reset Stats</button>
   </div>
 
-  <script src="game.js"></script>
-  <script src="strategy.js"></script>
-  <script src="stats.js"></script>
-  <script src="app.js"></script>
+</div>
+  <script src="game.js?v=3"></script>
+  <script src="strategy.js?v=3"></script>
+  <script src="stats.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

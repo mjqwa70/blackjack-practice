@@ -8,7 +8,7 @@ html, body {
   height: 100%;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;      /* 가로로 밀리지 않게 */
+  overflow: hidden;        /* 페이지 자체는 스크롤 안 함 (아이폰 가로 밀림 방지) */
   font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   color: #fff;
   background: #0b3d26;
@@ -17,13 +17,25 @@ html, body {
 }
 
 body {
+  position: fixed;         /* 아이폰 사파리는 html/body의 overflow-x를 무시하므로 body를 고정 */
+  inset: 0;
+  height: 100dvh;
+}
+/* 실제 화면: 세로로만 스크롤되는 상자 */
+#app {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
-  padding-top: env(safe-area-inset-top);
-  position: relative;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: none;
   touch-action: pan-y;     /* 세로 스크롤만 허용 */
+  padding-top: env(safe-area-inset-top);
 }
+.version { text-align: center; font-size: 12px; opacity: 0.5; margin-top: 20px; }
 
 /* ---------- 상단 (두 줄: 잔고/슈 정보, 버튼들) ---------- */
 .topbar {
@@ -279,7 +291,7 @@ body {
 .chart td.now { outline: 3px solid #fff; outline-offset: -1px; box-shadow: 0 0 0 2px #000 inset; }
 .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 14px; font-size: 13px; }
 .legend span.key { display: inline-block; min-width: 30px; padding: 2px 4px; border-radius: 4px; text-align: center; font-weight: 700; margin-right: 6px; color: #fff; }
-@media (min-width: 600px) { .overlay { max-width: 480px; left: 50%; transform: translateX(-50%); } }
+/* 큰 화면에서는 #app이 폭을 480px로 제한하고, overlay는 #app 안에 꽉 차게 뜬다 */
 
 /* ---------- 실제 테이블 안내 ---------- */
 .guide-list { padding-left: 18px; margin: 6px 0 12px; font-size: 14px; line-height: 1.5; }
@@ -436,5 +448,5 @@ body {
 
 /* 큰 화면(태블릿/PC)에서는 가운데에 폰 너비로 */
 @media (min-width: 600px) {
-  body { max-width: 480px; margin: 0 auto; box-shadow: 0 0 40px rgba(0,0,0,0.6); }
+  #app { max-width: 480px; left: 50%; transform: translateX(-50%); box-shadow: 0 0 40px rgba(0,0,0,0.6); }
 }
