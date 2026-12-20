@@ -543,6 +543,30 @@
     assertEqual(Stats.topMistakes(s)[0].situation, 'Insurance offer');
   });
 
+  // ---------- 기록 백업 ----------
+  test('기록을 백업 글자열로 내보냈다가 다시 가져오면 같은 기록', () => {
+    const s = Stats.recordRound(Stats.empty(), { hands: [{ result: 'win' }, { result: 'lose' }], net: 12.5, decisions: [
+      { situation: 'Hard 16 vs 10', recommended: 'hit', chosen: 'stand', correct: false },
+      { situation: 'Hard 11 vs 6', recommended: 'double', chosen: 'double', correct: true },
+    ] });
+    const text = Stats.toBackup(s, new Date(2026, 11, 19, 21, 0));   // 기기 시간 기준 2026-12-19 저녁
+    assertEqual(JSON.parse(text).app, 'blackjack-practice');
+    assertEqual(JSON.parse(text).exported, '2026-12-19');
+    assertEqual(Stats.fromBackup(text), s);
+  });
+  test('기록 객체를 그대로 붙여 넣어도 가져올 수 있음', () => {
+    assertEqual(Stats.fromBackup('{"rounds": 3, "won": 2, "net": 40}').won, 2);
+    assertEqual(Stats.fromBackup('  {"rounds": 3}  ').rounds, 3);
+  });
+  test('백업이 아닌 글자는 거부함', () => {
+    assertEqual(Stats.fromBackup('hello'), null);
+    assertEqual(Stats.fromBackup(''), null);
+    assertEqual(Stats.fromBackup('{"a":1}'), null);
+    assertEqual(Stats.fromBackup('{"app":"other-app","type":"stats","stats":{"rounds":1}}'), null);
+    assertEqual(Stats.fromBackup('{"app":"blackjack-practice","type":"rules","stats":{"rounds":1}}'), null);
+    assertEqual(Stats.fromBackup(null), null);
+  });
+
   // ---------- 결과 표시 ----------
   const passed = results.filter((r) => r.ok).length;
   const failed = results.length - passed;

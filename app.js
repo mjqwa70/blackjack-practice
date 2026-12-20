@@ -87,6 +87,7 @@
     chartBtn: $('chart-btn'), coachBtn: $('coach-btn'),
     chartView: $('chart-view'), chartRules: $('chart-rules'), chartTables: $('chart-tables'), chartLegend: $('chart-legend'), chartCloseBtn: $('chart-close-btn'),
     statsBtn: $('stats-btn'), statsView: $('stats-view'), statsBody: $('stats-body'), statsCloseBtn: $('stats-close-btn'), statsResetBtn: $('stats-reset-btn'),
+    statsExportBtn: $('stats-export-btn'), statsImportBtn: $('stats-import-btn'), statsBackup: $('stats-backup'), statsNote: $('stats-note'),
     guideBtn: $('guide-btn'), guideView: $('guide-view'), guideCloseBtn: $('guide-close-btn'),
     settingsBtn: $('settings-btn'), settingsView: $('settings-view'), settingsCloseBtn: $('settings-close-btn'), settingsNote: $('settings-note'),
     resetBankrollBtn: $('reset-bankroll-btn'), defaultRulesBtn: $('default-rules-btn'),
@@ -703,9 +704,45 @@
     }
     el.statsBody.innerHTML = html;
     el.statsResetBtn.disabled = s.rounds === 0 && s.decisions === 0;
+    el.statsExportBtn.disabled = el.statsResetBtn.disabled;
     el.statsView.classList.remove('hidden');
   }
-  function closeStats() { el.statsView.classList.add('hidden'); }
+  function closeStats() { el.statsView.classList.add('hidden'); statsNote(''); }
+
+  // 통계 화면 아래쪽의 안내문 (저장됨 / 오류)
+  function statsNote(text, ok = false) {
+    el.statsNote.textContent = text;
+    el.statsNote.className = 'settings-note' + (ok ? ' ok' : '') + (text ? '' : ' hidden');
+  }
+
+  // 기록 내보내기: 백업 글자열을 상자에 채우고 클립보드에 복사
+  async function exportStats() {
+    const text = Stats.toBackup(stats);
+    el.statsBackup.value = text;
+    let copied = false;
+    try { await navigator.clipboard.writeText(text); copied = true; } catch { /* 복사가 막힌 브라우저 */ }
+    if (!copied) {
+      el.statsBackup.focus();
+      el.statsBackup.select();
+    }
+    statsNote(copied
+      ? `Backup copied (${stats.rounds} rounds). Paste it into Notes or a message to keep it.`
+      : 'Could not copy automatically. Select the text below and copy it.', copied);
+  }
+
+  // 기록 가져오기: 상자에 붙여 넣은 백업으로 현재 기록을 바꿈
+  function importStats() {
+    const text = el.statsBackup.value.trim();
+    if (!text) { statsNote('Paste a backup into the box first.'); return; }
+    const restored = Stats.fromBackup(text);
+    if (!restored) { statsNote('That is not a valid backup. Copy the whole text, starting with { and ending with }.'); return; }
+    const hasCurrent = stats.rounds > 0 || stats.decisions > 0;
+    if (hasCurrent && !confirm(`Replace your current stats (${stats.rounds} rounds) with this backup (${restored.rounds} rounds)?`)) return;
+    stats = restored;
+    saveStats();
+    openStats();
+    statsNote(`Restored: ${restored.rounds} rounds, ${restored.decisions} decisions.`, true);
+  }
 
   // ---------- 설정 화면 ----------
   function settingsNote(text, ok = false) {
@@ -810,6 +847,8 @@
   el.statsBtn.addEventListener('click', openStats);
   el.statsCloseBtn.addEventListener('click', closeStats);
   el.statsResetBtn.addEventListener('click', resetStats);
+  el.statsExportBtn.addEventListener('click', exportStats);
+  el.statsImportBtn.addEventListener('click', importStats);
   el.guideBtn.addEventListener('click', openGuide);
   el.guideCloseBtn.addEventListener('click', closeGuide);
   el.settingsBtn.addEventListener('click', openSettings);

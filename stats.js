@@ -87,5 +87,34 @@ const Stats = (() => {
     return decided === 0 ? null : Math.round((s.won / decided) * 100);
   }
 
-  return { empty, normalize, recordRound, accuracy, topMistakes, winRate };
+  // ---------- 백업 (내보내기 / 가져오기) ----------
+  const BACKUP_APP = 'blackjack-practice';
+
+  // 기록을 복사해 둘 수 있는 글자열로 바꿈
+  function toBackup(stats, date = new Date()) {
+    return JSON.stringify({
+      app: BACKUP_APP,
+      type: 'stats',
+      version: 1,
+      exported: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`,  // 기기의 날짜 기준
+      stats: normalize(stats),
+    });
+  }
+
+  // 백업 글자열을 기록으로 되돌림. 알아볼 수 없으면 null
+  // (toBackup이 만든 형식과, 기록 객체를 그대로 붙여 넣은 경우 둘 다 받아들임)
+  function fromBackup(text) {
+    if (typeof text !== 'string') return null;
+    let raw;
+    try { raw = JSON.parse(text.trim()); } catch { return null; }
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw.app !== undefined) {
+      if (raw.app !== BACKUP_APP || raw.type !== 'stats') return null;
+      raw = raw.stats;
+    }
+    if (!raw || typeof raw !== 'object' || typeof raw.rounds !== 'number') return null;
+    return normalize(raw);
+  }
+
+  return { empty, normalize, recordRound, accuracy, topMistakes, winRate, toBackup, fromBackup };
 })();

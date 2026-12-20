@@ -367,6 +367,24 @@ body {
 .settings-note.ok { background: rgba(67, 160, 71, 0.3); border-left-color: #b9f6ca; }
 
 /* ---------- 통계 화면 ---------- */
+.backup-box {
+  display: block;
+  width: 100%;
+  min-height: 84px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 12px;
+  font-family: ui-monospace, Menlo, monospace;
+  line-height: 1.4;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.backup-box::placeholder { color: rgba(255, 255, 255, 0.5); font-family: inherit; }
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
 .stat {
   background: rgba(0, 0, 0, 0.3);

@@ -9,7 +9,7 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -261,7 +261,7 @@
       <button class="btn secondary" id="reset-bankroll-btn">Reset Bankroll</button>
       <button class="btn secondary" id="default-rules-btn">Default Rules</button>
     </div>
-    <div class="version">Version 3</div>
+    <div class="version">Version 4</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -274,13 +274,23 @@
       <button class="btn small secondary" id="stats-close-btn">Close</button>
     </div>
     <div id="stats-body"></div>
-    <button class="btn warning" id="stats-reset-btn">Reset Stats</button>
+
+    <h3>Backup</h3>
+    <p class="overlay-note">Stats are saved only on this device and in this browser. Copy a backup and keep it in Notes or a message. To restore (on another phone, or after the stats disappear), paste the backup below and tap Restore.</p>
+    <div class="row" style="margin-top: 8px">
+      <button class="btn secondary" id="stats-export-btn">Copy Backup</button>
+      <button class="btn secondary" id="stats-import-btn">Restore</button>
+    </div>
+    <textarea id="stats-backup" class="backup-box" rows="4" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Your backup text appears here when you tap Copy Backup. To restore, paste a backup here and tap Restore."></textarea>
+    <div id="stats-note" class="settings-note hidden"></div>
+
+    <button class="btn warning" id="stats-reset-btn" style="margin-top: 16px">Reset Stats</button>
   </div>
 
 </div>
-  <script src="game.js?v=3"></script>
-  <script src="strategy.js?v=3"></script>
-  <script src="stats.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="game.js?v=4"></script>
+  <script src="strategy.js?v=4"></script>
+  <script src="stats.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
