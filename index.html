@@ -9,7 +9,7 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div id="app">
@@ -184,6 +184,24 @@
       <dt>Color up</dt><dd>Trading many small chips for a few larger ones before leaving.</dd>
       <dt>Pit boss / Floor</dt><dd>The supervisor behind the dealers. Ask them about rules or disputes.</dd>
     </dl>
+
+    <h3>About this app</h3>
+    <button class="btn secondary" id="tour-replay-btn">Show the quick tour again</button>
+  </div>
+
+  <!-- 첫 실행 안내 (투어) -->
+  <div class="tour hidden" id="tour-view">
+    <div class="tour-card">
+      <div class="tour-step" id="tour-step">1 of 6</div>
+      <div class="tour-badge" id="tour-badge"></div>
+      <h2 id="tour-title"></h2>
+      <p id="tour-text"></p>
+      <div class="tour-dots" id="tour-dots"></div>
+      <div class="row">
+        <button class="btn secondary" id="tour-skip-btn">Skip</button>
+        <button class="btn primary" id="tour-next-btn">Next</button>
+      </div>
+    </div>
   </div>
 
   <!-- 설정 -->
@@ -259,7 +277,7 @@
       <button class="btn secondary" id="reset-bankroll-btn">Reset Bankroll</button>
       <button class="btn secondary" id="default-rules-btn">Default Rules</button>
     </div>
-    <div class="version">Version 5</div>
+    <div class="version">Version 6</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -286,9 +304,9 @@
   </div>
 
 </div>
-  <script src="game.js?v=5"></script>
-  <script src="strategy.js?v=5"></script>
-  <script src="stats.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="game.js?v=6"></script>
+  <script src="strategy.js?v=6"></script>
+  <script src="stats.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

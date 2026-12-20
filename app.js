@@ -23,7 +23,7 @@
 
   // 연습 설정: 코치 모드, 진행 속도, 플레이 중 합계 표시
   const SPEEDS = { slow: 800, normal: 500, fast: 250 };
-  const prefs = { coachMode: 'mistakes', speed: 'normal', showTotals: false };
+  const prefs = { coachMode: 'mistakes', speed: 'normal', showTotals: false, tourSeen: false };
   const dealDelay = () => SPEEDS[prefs.speed] || SPEEDS.normal;
 
   // ---------- 저장/불러오기 (브라우저에 저장) ----------
@@ -52,6 +52,7 @@
     if (COACH_MODES.includes(saved.prefs.coachMode)) prefs.coachMode = saved.prefs.coachMode;
     if (SPEEDS[saved.prefs.speed]) prefs.speed = saved.prefs.speed;
     if (typeof saved.prefs.showTotals === 'boolean') prefs.showTotals = saved.prefs.showTotals;
+    if (saved.prefs.tourSeen === true) prefs.tourSeen = true;
   } else if (COACH_MODES.includes(saved.coachMode)) {
     prefs.coachMode = saved.coachMode;   // 예전 저장 형식
   }
@@ -87,7 +88,9 @@
     chartView: $('chart-view'), chartRules: $('chart-rules'), chartTables: $('chart-tables'), chartLegend: $('chart-legend'), chartCloseBtn: $('chart-close-btn'),
     statsBtn: $('stats-btn'), statsView: $('stats-view'), statsBody: $('stats-body'), statsCloseBtn: $('stats-close-btn'), statsResetBtn: $('stats-reset-btn'),
     statsExportBtn: $('stats-export-btn'), statsImportBtn: $('stats-import-btn'), statsBackup: $('stats-backup'), statsNote: $('stats-note'),
-    guideBtn: $('guide-btn'), guideView: $('guide-view'), guideCloseBtn: $('guide-close-btn'),
+    guideBtn: $('guide-btn'), guideView: $('guide-view'), guideCloseBtn: $('guide-close-btn'), tourReplayBtn: $('tour-replay-btn'),
+    tourView: $('tour-view'), tourStep: $('tour-step'), tourBadge: $('tour-badge'), tourTitle: $('tour-title'), tourText: $('tour-text'),
+    tourDots: $('tour-dots'), tourSkipBtn: $('tour-skip-btn'), tourNextBtn: $('tour-next-btn'),
     settingsBtn: $('settings-btn'), settingsView: $('settings-view'), settingsCloseBtn: $('settings-close-btn'), settingsNote: $('settings-note'),
     resetBankrollBtn: $('reset-bankroll-btn'), defaultRulesBtn: $('default-rules-btn'),
     settingInputs: Array.from(document.querySelectorAll('#settings-view [data-rule], #settings-view [data-pref]')),
@@ -811,6 +814,49 @@
   function openGuide() { el.guideView.scrollTop = 0; el.guideView.classList.remove('hidden'); }
   function closeGuide() { el.guideView.classList.add('hidden'); }
 
+  // ---------- 첫 실행 안내 (투어) ----------
+  // 처음 열었을 때 한 번 보여주고, ? 화면의 버튼으로 다시 볼 수 있음
+  const TOUR_STEPS = [
+    { title: 'Welcome to the table', text: 'Practice blackjack the way it is played at Cache Creek: 6 decks, $15 minimum, dealer stands on soft 17. Tap chips to bet, tap Deal, then Hit, Stand, Double or Split.' },
+    { button: 'chart-btn', badge: 'Chart', title: 'Basic strategy chart', text: 'The full chart for the current rules. Open it during a hand and your exact situation is outlined.' },
+    { button: 'stats-btn', badge: 'Stats', title: 'Your record', text: 'Rounds, wins, net result, how often you match basic strategy, and the mistakes you make most. Copy a backup there so the record survives.' },
+    { button: 'coach-btn', badge: 'Coach: On', title: 'Strategy coach', text: 'Tap to switch modes. On: you act first, the coach speaks up only when you were wrong. Hints: shows the right play before you act. Off: real-table silence.' },
+    { button: 'guide-btn', badge: '?', title: 'Real table guide', text: 'What this app cannot teach: buying in, hand signals, etiquette and the words you will hear from the dealer.' },
+    { button: 'settings-btn', badge: '⚙', title: 'Settings', text: 'Rules (decks, soft 17, splits, surrender), table limits, dealing speed and coach mode. Defaults match Cache Creek.' },
+  ];
+  let tourIndex = 0;
+
+  function renderTour() {
+    const step = TOUR_STEPS[tourIndex];
+    el.tourStep.textContent = `${tourIndex + 1} of ${TOUR_STEPS.length}`;
+    el.tourBadge.textContent = step.badge || '';
+    el.tourTitle.textContent = step.title;
+    el.tourText.textContent = step.text;
+    el.tourDots.innerHTML = TOUR_STEPS.map((_, i) => `<span class="${i === tourIndex ? 'on' : ''}"></span>`).join('');
+    el.tourNextBtn.textContent = tourIndex === TOUR_STEPS.length - 1 ? 'Start playing' : 'Next';
+    el.tourSkipBtn.classList.toggle('hidden', tourIndex === TOUR_STEPS.length - 1);
+    for (const s of TOUR_STEPS) if (s.button) $(s.button).classList.toggle('spotlight', s.button === step.button);
+  }
+  function openTour() {
+    tourIndex = 0;
+    closeChart(); closeStats(); closeSettings(); closeGuide();
+    document.body.classList.add('touring');
+    el.tourView.classList.remove('hidden');
+    renderTour();
+  }
+  function closeTour() {
+    document.body.classList.remove('touring');
+    el.tourView.classList.add('hidden');
+    for (const s of TOUR_STEPS) if (s.button) $(s.button).classList.remove('spotlight');
+    prefs.tourSeen = true;
+    saveState();
+  }
+  function tourNext() {
+    if (tourIndex >= TOUR_STEPS.length - 1) return closeTour();
+    tourIndex += 1;
+    renderTour();
+  }
+
   function resetBankroll() {
     if (phase !== 'betting') { settingsNote('Finish the current hand first'); return; }
     bankroll = rules.startingBankroll;
@@ -860,12 +906,17 @@
   el.statsImportBtn.addEventListener('click', importStats);
   el.guideBtn.addEventListener('click', openGuide);
   el.guideCloseBtn.addEventListener('click', closeGuide);
+  el.tourReplayBtn.addEventListener('click', openTour);
+  el.tourNextBtn.addEventListener('click', tourNext);
+  el.tourSkipBtn.addEventListener('click', closeTour);
   el.settingsBtn.addEventListener('click', openSettings);
   el.settingsCloseBtn.addEventListener('click', closeSettings);
   el.resetBankrollBtn.addEventListener('click', resetBankroll);
   el.defaultRulesBtn.addEventListener('click', restoreDefaultRules);
   for (const input of el.settingInputs) input.addEventListener('change', () => onSettingChange(input));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChart(); closeStats(); closeSettings(); closeGuide(); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeChart(); closeStats(); closeSettings(); closeGuide(); if (!el.tourView.classList.contains('hidden')) closeTour(); }
+  });
 
   // 테스트용: 주소 뒤에 ?debug 를 붙이면 다음에 나올 카드를 정할 수 있음
   // 예: __rig('8♠','A♦','8♥','K♣')  → 플레이어 8, 딜러 A, 플레이어 8, 딜러 K 순서
@@ -881,4 +932,5 @@
   }
 
   render();
+  if (!prefs.tourSeen) openTour();   // 처음 열었을 때만
 })();
