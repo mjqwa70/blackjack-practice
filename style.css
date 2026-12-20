@@ -29,10 +29,11 @@ body {
   background: rgba(0, 0, 0, 0.35);
   font-size: 15px;
 }
+.bankroll { white-space: nowrap; }
 .bankroll strong { font-size: 20px; color: #ffd966; margin-left: 4px; }
-.shoe-info { opacity: 0.75; font-size: 12px; }
-.toolbar { display: flex; gap: 6px; }
-.btn.small { min-height: 34px; font-size: 13px; padding: 6px 10px; border-radius: 10px; font-weight: 600; }
+.shoe-info { opacity: 0.75; font-size: 11px; white-space: nowrap; }
+.toolbar { display: flex; gap: 5px; flex-shrink: 0; }
+.btn.small { min-height: 34px; font-size: 12px; padding: 6px 8px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
 
 /* ---------- 테이블 ---------- */
 .table {
@@ -266,6 +267,38 @@ body {
 .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 14px; font-size: 13px; }
 .legend span.key { display: inline-block; min-width: 30px; padding: 2px 4px; border-radius: 4px; text-align: center; font-weight: 700; margin-right: 6px; color: #fff; }
 @media (min-width: 600px) { .overlay { max-width: 480px; left: 50%; transform: translateX(-50%); } }
+
+/* ---------- 통계 화면 ---------- */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.stat {
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.stat.wide { grid-column: 1 / -1; }
+.stat-label { font-size: 12px; opacity: 0.75; }
+.stat-value { font-size: 22px; font-weight: 800; margin-top: 2px; }
+.stat-value.pos { color: #b9f6ca; }
+.stat-value.neg { color: #ff8a80; }
+.stat-sub { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+.bar { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.15); overflow: hidden; margin-top: 8px; }
+.bar > div { height: 100%; background: #80deea; border-radius: 5px; }
+.mistakes { list-style: none; padding: 0; margin: 6px 0 16px; }
+.mistakes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  margin-bottom: 6px;
+  background: rgba(0, 0, 0, 0.3);
+  border-left: 4px solid #ff8a80;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.mistakes .count { font-weight: 800; color: #ff8a80; white-space: nowrap; }
+.mistakes small { display: block; opacity: 0.8; font-size: 12px; margin-top: 2px; }
+.empty-note { opacity: 0.75; font-size: 14px; margin: 6px 0 16px; }
 .panel-title { text-align: center; font-size: 16px; font-weight: 600; padding: 4px 0; }
 .row { display: flex; gap: 10px; }
 .row .btn { flex: 1; }

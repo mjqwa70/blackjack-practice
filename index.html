@@ -20,6 +20,7 @@
     </div>
     <div class="toolbar">
       <button class="btn small secondary" id="chart-btn">Chart</button>
+      <button class="btn small secondary" id="stats-btn">Stats</button>
       <button class="btn small secondary" id="coach-btn">Coach: Mistakes</button>
     </div>
   </header>
@@ -117,8 +118,22 @@
     <p class="overlay-note">Dealer's up card runs across the top; your hand runs down the side. Source: wizardofodds.com basic strategy for these rules.</p>
   </div>
 
+  <!-- 기록과 통계 -->
+  <div class="overlay hidden" id="stats-view">
+    <div class="overlay-header">
+      <div>
+        <h2>Stats</h2>
+        <div class="overlay-sub">Saved on this device</div>
+      </div>
+      <button class="btn small secondary" id="stats-close-btn">Close</button>
+    </div>
+    <div id="stats-body"></div>
+    <button class="btn warning" id="stats-reset-btn">Reset Stats</button>
+  </div>
+
   <script src="game.js"></script>
   <script src="strategy.js"></script>
+  <script src="stats.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

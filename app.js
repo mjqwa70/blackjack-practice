@@ -2,12 +2,14 @@
 // app.js — 화면 동작. game.js의 규칙 함수를 불러서 테이블을 진행합니다.
 // 2단계: 여러 손(스플릿), 더블다운, 인슈어런스/이븐머니
 // 3단계: 전략 코치(힌트 / 틀렸을 때 알려주기 / 끄기)와 기본 전략표 화면
+// 4단계: 기록과 통계 (판 수, 승/패/푸시/블랙잭, 손익, 전략 정확도, 자주 틀리는 상황)
 // =====================================================================
 (() => {
   const rules = { ...BJ.DEFAULT_RULES };
   const DEAL_DELAY = 500;                 // 카드 한 장 사이의 간격(ms). 나중에 설정에서 조절
   const SHOW_TOTALS_DURING_PLAY = false;  // 플레이 중 합계 표시 여부. 나중에 설정에서 조절
   const STORAGE_KEY = 'blackjack-practice';
+  const STATS_KEY = 'blackjack-practice-stats';
 
   // ---------- 저장/불러오기 (브라우저에 저장) ----------
   function loadState() {
@@ -17,6 +19,11 @@
   function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ bankroll, lastBet, coachMode }));
   }
+  function loadStats() {
+    try { return Stats.normalize(JSON.parse(localStorage.getItem(STATS_KEY))); }
+    catch { return Stats.empty(); }
+  }
+  function saveStats() { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); }
 
   // ---------- 게임 상태 ----------
   const saved = loadState();
@@ -27,7 +34,8 @@
   const COACH_MODES = ['mistakes', 'hint', 'off'];
   const COACH_LABELS = { mistakes: 'Coach: Mistakes', hint: 'Coach: Hints', off: 'Coach: Off' };
   let coachMode = COACH_MODES.includes(saved.coachMode) ? saved.coachMode : 'mistakes';
-  let roundDecisions = [];     // 이번 판의 선택 기록 {situation, recommended, chosen, correct} (4단계 통계에서 사용)
+  let roundDecisions = [];     // 이번 판의 선택 기록 {situation, recommended, chosen, correct}
+  let stats = loadStats();     // 누적 기록 (stats.js)
 
   let shoe = BJ.createShoe(rules);
   let bet = 0;                 // 베팅 단계에서 쌓는 금액
@@ -56,6 +64,7 @@
     hintBtn: $('hint-btn'), insuranceHintBtn: $('insurance-hint-btn'),
     chartBtn: $('chart-btn'), coachBtn: $('coach-btn'),
     chartView: $('chart-view'), chartRules: $('chart-rules'), chartTables: $('chart-tables'), chartLegend: $('chart-legend'), chartCloseBtn: $('chart-close-btn'),
+    statsBtn: $('stats-btn'), statsView: $('stats-view'), statsBody: $('stats-body'), statsCloseBtn: $('stats-close-btn'), statsResetBtn: $('stats-reset-btn'),
   };
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -137,7 +146,7 @@
   function render() {
     el.bankroll.textContent = money(bankroll);
     el.bet.textContent = money(bet);
-    el.shoeInfo.textContent = `${rules.decks}-deck shoe · ${BJ.cardsRemaining(shoe)} cards left`;
+    el.shoeInfo.textContent = `${rules.decks}-deck shoe · ${BJ.cardsRemaining(shoe)} left`;
 
     renderCards(el.dealerCards, dealerCards, holeHidden);
 
@@ -477,6 +486,15 @@
     bankroll += totalPayout;
     phase = 'result';
     saveState();
+
+    // 기록에 더하기
+    stats = Stats.recordRound(stats, {
+      hands: hands.map((h) => ({ result: h.result, blackjack: BJ.isBlackjack(h.cards, h.fromSplit) })),
+      net: totalPayout - totalBet,
+      decisions: roundDecisions,
+    });
+    saveStats();
+
     render();
     showResult(totalPayout - totalBet, lines);
   }
@@ -600,6 +618,52 @@
   }
   function closeChart() { el.chartView.classList.add('hidden'); }
 
+  // ---------- 통계 화면 ----------
+  function statBox(label, value, sub = '', cls = '') {
+    return `<div class="stat ${cls}"><div class="stat-label">${label}</div><div class="stat-value ${value.cls || ''}">${value.text}</div>${sub ? `<div class="stat-sub">${sub}</div>` : ''}</div>`;
+  }
+
+  function openStats() {
+    const s = stats;
+    const acc = Stats.accuracy(s);
+    const rate = Stats.winRate(s);
+    const netCls = s.net > 0 ? 'pos' : s.net < 0 ? 'neg' : '';
+
+    let html = '<div class="stat-grid">';
+    html += statBox('Rounds played', { text: s.rounds }, s.hands !== s.rounds ? `${s.hands} hands (splits counted separately)` : '');
+    html += statBox('Net result', { text: s.net === 0 ? '$0' : signed(s.net), cls: netCls });
+    html += statBox('Won', { text: s.won, cls: s.won ? 'pos' : '' }, rate === null ? '' : `${rate}% of decided hands`);
+    html += statBox('Lost', { text: s.lost, cls: s.lost ? 'neg' : '' });
+    html += statBox('Pushed', { text: s.pushed });
+    html += statBox('Blackjacks', { text: s.blackjacks });
+    html += statBox('Basic strategy accuracy',
+      { text: acc === null ? '–' : `${acc}%`, cls: acc === null ? '' : acc >= 90 ? 'pos' : acc < 70 ? 'neg' : '' },
+      acc === null ? 'Play a few hands to see your accuracy' : `${s.correct} of ${s.decisions} decisions matched basic strategy`
+        + `<div class="bar"><div style="width:${acc}%"></div></div>`,
+      'wide');
+    html += '</div>';
+
+    html += '<h3>Most common mistakes</h3>';
+    const top = Stats.topMistakes(s, 5);
+    if (top.length === 0) html += '<p class="empty-note">No mistakes recorded yet.</p>';
+    else {
+      const name = (a) => STRATEGY.ACTION_NAMES[a] || (a === 'decline' ? 'Decline' : a === 'take' ? 'Take' : a);
+      html += '<ul class="mistakes">' + top.map((m) =>
+        `<li><div>${m.situation}<small>Should: ${name(m.recommended)} · You usually: ${name(m.usual)}</small></div><span class="count">${m.count}×</span></li>`
+      ).join('') + '</ul>';
+    }
+    el.statsBody.innerHTML = html;
+    el.statsResetBtn.disabled = s.rounds === 0 && s.decisions === 0;
+    el.statsView.classList.remove('hidden');
+  }
+  function closeStats() { el.statsView.classList.add('hidden'); }
+  function resetStats() {
+    if (!confirm('Reset all stats? This cannot be undone.')) return;
+    stats = Stats.empty();
+    saveStats();
+    openStats();
+  }
+
   // ---------- 버튼 연결 ----------
   for (const chip of el.chips) chip.addEventListener('click', () => addChip(Number(chip.dataset.value)));
   el.clearBtn.addEventListener('click', clearBet);
@@ -618,7 +682,10 @@
   el.coachBtn.addEventListener('click', cycleCoachMode);
   el.chartBtn.addEventListener('click', openChart);
   el.chartCloseBtn.addEventListener('click', closeChart);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeChart(); });
+  el.statsBtn.addEventListener('click', openStats);
+  el.statsCloseBtn.addEventListener('click', closeStats);
+  el.statsResetBtn.addEventListener('click', resetStats);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChart(); closeStats(); } });
 
   // 테스트용: 주소 뒤에 ?debug 를 붙이면 다음에 나올 카드를 정할 수 있음
   // 예: __rig('8♠','A♦','8♥','K♣')  → 플레이어 8, 딜러 A, 플레이어 8, 딜러 K 순서
@@ -629,6 +696,7 @@
       return `${cards.length} cards rigged`;
     };
     window.__decisions = () => roundDecisions;
+    window.__stats = () => stats;
   }
 
   render();

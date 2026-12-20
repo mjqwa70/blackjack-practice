@@ -5,7 +5,7 @@ const file = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8');
 const fakeElement = () => ({ textContent: '', className: '', appendChild() {} });
 const ctx = { document: { getElementById: fakeElement, createElement: fakeElement }, window: {}, console };
 vm.createContext(ctx);
-for (const name of ['game.js', 'strategy.js', 'tests.js']) vm.runInContext(file(name), ctx, { filename: name });
+for (const name of ['game.js', 'strategy.js', 'stats.js', 'tests.js']) vm.runInContext(file(name), ctx, { filename: name });
 const r = ctx.window.__testResults;
 for (const t of r.results) if (!t.ok) console.log('FAIL:', t.name, '-', t.error);
 console.log(`passed ${r.passed}, failed ${r.failed}`);

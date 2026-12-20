@@ -451,6 +451,79 @@
     assertEqual(STRATEGY.describeRules(R), '6 decks · dealer stands on soft 17 · double after split');
   });
 
+  // =====================================================================
+  // 기록과 통계 (stats.js)
+  // =====================================================================
+  test('빈 기록은 모두 0', () => {
+    const s = Stats.empty();
+    assertEqual([s.rounds, s.hands, s.won, s.lost, s.pushed, s.blackjacks, s.net, s.decisions, s.correct], [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    assertEqual(Stats.accuracy(s), null);
+    assertEqual(Stats.winRate(s), null);
+    assertEqual(Stats.topMistakes(s), []);
+  });
+  test('한 판 기록: 승리 +$25, 선택 2개 중 1개 맞음', () => {
+    const s = Stats.recordRound(Stats.empty(), {
+      hands: [{ result: 'win', blackjack: false }],
+      net: 25,
+      decisions: [
+        { situation: 'Hard 16 vs 10', recommended: 'hit', chosen: 'stand', correct: false },
+        { situation: 'Hard 12 vs 6', recommended: 'stand', chosen: 'stand', correct: true },
+      ],
+    });
+    assertEqual([s.rounds, s.hands, s.won, s.lost, s.pushed, s.net], [1, 1, 1, 0, 0, 25]);
+    assertEqual([s.decisions, s.correct], [2, 1]);
+    assertEqual(Stats.accuracy(s), 50);
+    assertEqual(Stats.topMistakes(s), [{ situation: 'Hard 16 vs 10', count: 1, recommended: 'hit', usual: 'stand' }]);
+  });
+  test('스플릿한 판은 손마다 따로 셈 (한 판, 두 손: 승 1 패 1)', () => {
+    const s = Stats.recordRound(Stats.empty(), { hands: [{ result: 'win' }, { result: 'lose' }], net: 0, decisions: [] });
+    assertEqual([s.rounds, s.hands, s.won, s.lost], [1, 2, 1, 1]);
+  });
+  test('블랙잭은 승리이면서 블랙잭 횟수에도 들어감', () => {
+    const s = Stats.recordRound(Stats.empty(), { hands: [{ result: 'blackjack', blackjack: true }], net: 37.5, decisions: [] });
+    assertEqual([s.won, s.blackjacks, s.net], [1, 1, 37.5]);
+  });
+  test('이븐머니(결과는 win)도 블랙잭 횟수에 들어감', () => {
+    const s = Stats.recordRound(Stats.empty(), { hands: [{ result: 'win', blackjack: true }], net: 25, decisions: [] });
+    assertEqual([s.won, s.blackjacks], [1, 1]);
+  });
+  test('여러 판을 쌓으면 손익이 합산되고 원본 기록은 바뀌지 않음', () => {
+    const a = Stats.empty();
+    const b = Stats.recordRound(a, { hands: [{ result: 'lose' }], net: -25, decisions: [] });
+    const c = Stats.recordRound(b, { hands: [{ result: 'push' }], net: 0, decisions: [] });
+    const d = Stats.recordRound(c, { hands: [{ result: 'win' }], net: 50, decisions: [] });
+    assertEqual([d.rounds, d.won, d.lost, d.pushed, d.net], [3, 1, 1, 1, 25]);
+    assertEqual(a.rounds, 0);
+    assertEqual(b.rounds, 1);
+    assertEqual(Stats.winRate(d), 50);   // 푸시는 제외: 1승 1패
+  });
+  test('자주 틀리는 상황은 많이 틀린 순서로, 가장 자주 고른 틀린 행동과 함께', () => {
+    let s = Stats.empty();
+    const wrong = (situation, chosen, recommended = 'hit') => ({ situation, recommended, chosen, correct: false });
+    s = Stats.recordRound(s, { hands: [], net: 0, decisions: [wrong('Soft 18 vs 9', 'stand'), wrong('Hard 16 vs 10', 'stand')] });
+    s = Stats.recordRound(s, { hands: [], net: 0, decisions: [wrong('Soft 18 vs 9', 'stand'), wrong('Soft 18 vs 9', 'double')] });
+    s = Stats.recordRound(s, { hands: [], net: 0, decisions: [wrong('8,8 vs 10', 'hit', 'split')] });
+    const top = Stats.topMistakes(s);
+    assertEqual(top.length, 3);
+    assertEqual(top[0], { situation: 'Soft 18 vs 9', count: 3, recommended: 'hit', usual: 'stand' });
+    assertEqual(top[1].count, 1);
+    assertEqual(Stats.topMistakes(s, 1).length, 1);
+    assertEqual(Stats.accuracy(s), 0);
+  });
+  test('깨진 저장값을 불러와도 안전하게 빈 기록으로 채움', () => {
+    assertEqual(Stats.normalize(null).rounds, 0);
+    assertEqual(Stats.normalize({ rounds: 'abc', net: 10 }).rounds, 0);
+    assertEqual(Stats.normalize({ rounds: 'abc', net: 10 }).net, 10);
+    assertEqual(Stats.normalize({ mistakes: 'bad' }).mistakes, {});
+  });
+  test('인슈어런스 선택도 정확도에 포함됨', () => {
+    const s = Stats.recordRound(Stats.empty(), { hands: [{ result: 'push' }], net: 0, decisions: [
+      { situation: 'Insurance offer', recommended: 'decline', chosen: 'take', correct: false },
+    ] });
+    assertEqual(Stats.accuracy(s), 0);
+    assertEqual(Stats.topMistakes(s)[0].situation, 'Insurance offer');
+  });
+
   // ---------- 결과 표시 ----------
   const passed = results.filter((r) => r.ok).length;
   const failed = results.length - passed;
