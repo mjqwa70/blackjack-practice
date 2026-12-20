@@ -191,6 +191,21 @@ const BJ = (() => {
     return dealerHasBlackjack ? insuranceBet * 3 : 0;
   }
 
+  // 서렌더: 베팅의 절반을 돌려받고 그 손을 포기
+  function surrenderRefund(bet) {
+    return bet / 2;
+  }
+
+  // 설정값이 말이 되는지 검사. 문제가 없으면 null, 있으면 영어 이유
+  function rulesProblem(rules) {
+    if (![1, 2, 4, 6, 8].includes(rules.decks)) return 'Decks must be 1, 2, 4, 6 or 8';
+    if (!(rules.minBet >= 1)) return 'Minimum bet must be at least $1';
+    if (!(rules.maxBet >= rules.minBet)) return 'Maximum bet must be at least the minimum bet';
+    if (!(rules.startingBankroll >= rules.minBet)) return 'Starting bankroll must cover the minimum bet';
+    if (!(rules.maxSplits >= 1 && rules.maxSplits <= 3)) return 'Max splits must be 1 to 3';
+    return null;
+  }
+
   // ---------- 베팅 검사 ----------
   // 베팅할 수 있으면 null, 아니면 이유 문자열을 돌려줌
   function betProblem(bet, bankroll, rules) {
@@ -206,8 +221,8 @@ const BJ = (() => {
     cardValue, isTenValue,
     createShoe, drawCard, cardsRemaining, needsShuffle,
     handValue, isBlackjack, isPair, isBust, describeHand,
-    makeHand, availableActions, maxInsurance, insurancePayout,
+    makeHand, availableActions, maxInsurance, insurancePayout, surrenderRefund,
     dealerShouldHit, playDealer, dealerShouldPeek,
-    settle, betProblem,
+    settle, betProblem, rulesProblem,
   };
 })();

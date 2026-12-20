@@ -3,13 +3,28 @@
 // 2단계: 여러 손(스플릿), 더블다운, 인슈어런스/이븐머니
 // 3단계: 전략 코치(힌트 / 틀렸을 때 알려주기 / 끄기)와 기본 전략표 화면
 // 4단계: 기록과 통계 (판 수, 승/패/푸시/블랙잭, 손익, 전략 정확도, 자주 틀리는 상황)
+// 5단계: 설정 화면 (규칙, 속도, 합계 표시, 코치 모드), 서렌더
 // =====================================================================
 (() => {
-  const rules = { ...BJ.DEFAULT_RULES };
-  const DEAL_DELAY = 500;                 // 카드 한 장 사이의 간격(ms). 나중에 설정에서 조절
-  const SHOW_TOTALS_DURING_PLAY = false;  // 플레이 중 합계 표시 여부. 나중에 설정에서 조절
   const STORAGE_KEY = 'blackjack-practice';
   const STATS_KEY = 'blackjack-practice-stats';
+  const RULES_KEY = 'blackjack-practice-rules';
+
+  // 테이블 규칙: 기본값 위에 저장된 설정을 덮어씀 (같은 객체를 계속 써서 어디서든 최신 값이 보이게)
+  const rules = { ...BJ.DEFAULT_RULES, ...loadRules() };
+  function loadRules() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(RULES_KEY)) || {};
+      const merged = { ...BJ.DEFAULT_RULES, ...saved };
+      return BJ.rulesProblem(merged) ? {} : saved;   // 저장값이 이상하면 기본값으로
+    } catch { return {}; }
+  }
+  function saveRules() { localStorage.setItem(RULES_KEY, JSON.stringify(rules)); }
+
+  // 연습 설정: 코치 모드, 진행 속도, 플레이 중 합계 표시
+  const SPEEDS = { slow: 800, normal: 500, fast: 250 };
+  const prefs = { coachMode: 'mistakes', speed: 'normal', showTotals: false };
+  const dealDelay = () => SPEEDS[prefs.speed] || SPEEDS.normal;
 
   // ---------- 저장/불러오기 (브라우저에 저장) ----------
   function loadState() {
@@ -17,7 +32,7 @@
     catch { return {}; }
   }
   function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ bankroll, lastBet, coachMode }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ bankroll, lastBet, prefs }));
   }
   function loadStats() {
     try { return Stats.normalize(JSON.parse(localStorage.getItem(STATS_KEY))); }
@@ -33,7 +48,14 @@
   // 코치 모드: hint(선택 전에 힌트 버튼) | mistakes(틀렸을 때만 알려줌, 기본값) | off(실전처럼)
   const COACH_MODES = ['mistakes', 'hint', 'off'];
   const COACH_LABELS = { mistakes: 'Coach: Mistakes', hint: 'Coach: Hints', off: 'Coach: Off' };
-  let coachMode = COACH_MODES.includes(saved.coachMode) ? saved.coachMode : 'mistakes';
+  if (saved.prefs) {
+    if (COACH_MODES.includes(saved.prefs.coachMode)) prefs.coachMode = saved.prefs.coachMode;
+    if (SPEEDS[saved.prefs.speed]) prefs.speed = saved.prefs.speed;
+    if (typeof saved.prefs.showTotals === 'boolean') prefs.showTotals = saved.prefs.showTotals;
+  } else if (COACH_MODES.includes(saved.coachMode)) {
+    prefs.coachMode = saved.coachMode;   // 예전 저장 형식
+  }
+  let shoeNeedsReset = false;  // 덱 수를 바꾸면 다음 판에 새 슈
   let roundDecisions = [];     // 이번 판의 선택 기록 {situation, recommended, chosen, correct}
   let stats = loadStats();     // 누적 기록 (stats.js)
 
@@ -57,7 +79,7 @@
     panelBetting: $('panel-betting'), panelPlay: $('panel-play'), panelInsurance: $('panel-insurance'), panelResult: $('panel-result'),
     chips: Array.from(document.querySelectorAll('.chip')),
     clearBtn: $('clear-btn'), rebetBtn: $('rebet-btn'), dealBtn: $('deal-btn'), refillBtn: $('refill-btn'),
-    hitBtn: $('hit-btn'), standBtn: $('stand-btn'), doubleBtn: $('double-btn'), splitBtn: $('split-btn'),
+    hitBtn: $('hit-btn'), standBtn: $('stand-btn'), doubleBtn: $('double-btn'), splitBtn: $('split-btn'), surrenderBtn: $('surrender-btn'),
     insuranceBtn: $('insurance-btn'), noInsuranceBtn: $('no-insurance-btn'), insuranceTitle: $('insurance-title'),
     nextBtn: $('next-btn'),
     coach: $('coach'), coachTitle: $('coach-title'), coachText: $('coach-text'),
@@ -65,6 +87,9 @@
     chartBtn: $('chart-btn'), coachBtn: $('coach-btn'),
     chartView: $('chart-view'), chartRules: $('chart-rules'), chartTables: $('chart-tables'), chartLegend: $('chart-legend'), chartCloseBtn: $('chart-close-btn'),
     statsBtn: $('stats-btn'), statsView: $('stats-view'), statsBody: $('stats-body'), statsCloseBtn: $('stats-close-btn'), statsResetBtn: $('stats-reset-btn'),
+    settingsBtn: $('settings-btn'), settingsView: $('settings-view'), settingsCloseBtn: $('settings-close-btn'), settingsNote: $('settings-note'),
+    resetBankrollBtn: $('reset-bankroll-btn'), defaultRulesBtn: $('default-rules-btn'),
+    settingInputs: Array.from(document.querySelectorAll('#settings-view [data-rule], #settings-view [data-pref]')),
   };
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -151,7 +176,7 @@
     renderCards(el.dealerCards, dealerCards, holeHidden);
 
     // 합계는 직접 더하는 연습이 되도록 플레이 중에는 숨기고, 판이 끝난 뒤에만 보여줌
-    const showTotals = SHOW_TOTALS_DURING_PLAY || phase === 'result';
+    const showTotals = prefs.showTotals || phase === 'result';
     if (dealerCards.length === 0 || !showTotals) el.dealerTotal.textContent = '';
     else if (holeHidden) el.dealerTotal.textContent = BJ.describeHand([dealerCards[0]]);
     else el.dealerTotal.textContent = BJ.describeHand(dealerCards);
@@ -164,10 +189,11 @@
     el.panelInsurance.classList.toggle('hidden', phase !== 'insurance');
     el.panelResult.classList.toggle('hidden', phase !== 'result');
 
-    el.coachBtn.textContent = COACH_LABELS[coachMode];
-    el.hintBtn.classList.toggle('hidden', coachMode !== 'hint');
+    el.coachBtn.textContent = COACH_LABELS[prefs.coachMode];
+    el.hintBtn.classList.toggle('hidden', prefs.coachMode !== 'hint');
     el.hintBtn.disabled = phase !== 'player';
-    el.insuranceHintBtn.classList.toggle('hidden', coachMode !== 'hint');
+    el.insuranceHintBtn.classList.toggle('hidden', prefs.coachMode !== 'hint');
+    el.refillBtn.textContent = `Refill Bankroll (${money(rules.startingBankroll)})`;
 
     if (phase === 'betting') renderBetting();
     if (phase === 'player' || phase === 'busy') renderActions();
@@ -197,11 +223,13 @@
     const hand = hands[active];
     const can = phase === 'player' && hand
       ? BJ.availableActions(hand, hands.length, bankroll, rules)
-      : { hit: false, stand: false, double: false, split: false };
+      : { hit: false, stand: false, double: false, split: false, surrender: false };
     el.hitBtn.disabled = !can.hit;
     el.standBtn.disabled = !can.stand;
     el.doubleBtn.disabled = !can.double;
     el.splitBtn.disabled = !can.split;
+    el.surrenderBtn.classList.toggle('hidden', !rules.surrender);
+    el.surrenderBtn.disabled = !can.surrender;
   }
 
   function setMessage(text) { el.message.textContent = text; }
@@ -224,7 +252,7 @@
     const rec = recommendNow();
     const correct = rec.action === chosen;
     roundDecisions.push({ situation: rec.situation, recommended: rec.action, chosen, correct });
-    if (coachMode === 'off') return;
+    if (prefs.coachMode === 'off') return;
     if (correct) hideCoach();
     else showCoach('bad', `Basic strategy: ${STRATEGY.ACTION_NAMES[rec.action]} (${rec.situation})`, rec.reason);
   }
@@ -241,18 +269,21 @@
     showCoach('hint', playerBJ ? 'Decline even money' : 'Decline insurance', STRATEGY.insuranceAdvice(playerBJ, rules));
   }
 
-  function cycleCoachMode() {
-    coachMode = COACH_MODES[(COACH_MODES.indexOf(coachMode) + 1) % COACH_MODES.length];
+  function setCoachMode(mode) {
+    prefs.coachMode = mode;
     saveState();
-    if (coachMode !== 'hint') hideCoach();
+    if (mode !== 'hint') hideCoach();
     render();
+  }
+  function cycleCoachMode() {
+    setCoachMode(COACH_MODES[(COACH_MODES.indexOf(prefs.coachMode) + 1) % COACH_MODES.length]);
   }
 
   // ---------- 진행 ----------
   async function dealTo(cards) {
     cards.push(BJ.drawCard(shoe));
     render();
-    await sleep(DEAL_DELAY);
+    await sleep(dealDelay());
   }
 
   async function deal() {
@@ -260,10 +291,11 @@
     phase = 'busy';
     render();
 
-    if (BJ.needsShuffle(shoe)) {
-      setMessage('Shuffling the shoe…');
+    if (BJ.needsShuffle(shoe) || shoeNeedsReset) {
+      setMessage(shoeNeedsReset ? 'New shoe…' : 'Shuffling the shoe…');
       shoe = BJ.createShoe(rules);
-      await sleep(DEAL_DELAY * 2);
+      shoeNeedsReset = false;
+      await sleep(dealDelay() * 2);
     }
 
     bankroll -= bet;
@@ -308,9 +340,9 @@
     const playerBJ = BJ.isBlackjack(hands[0].cards);
     // 기본 전략은 인슈어런스/이븐머니를 항상 거절. 받았으면 코치가 알려줌
     roundDecisions.push({ situation: playerBJ ? 'Even money offer' : 'Insurance offer', recommended: 'decline', chosen: take ? 'take' : 'decline', correct: !take });
-    if (take && coachMode !== 'off') {
+    if (take && prefs.coachMode !== 'off') {
       showCoach('bad', playerBJ ? 'Basic strategy: decline even money' : 'Basic strategy: decline insurance', STRATEGY.insuranceAdvice(playerBJ, rules));
-    } else if (coachMode === 'hint') {
+    } else if (prefs.coachMode === 'hint') {
       hideCoach();
     }
     if (take && playerBJ) {
@@ -324,7 +356,7 @@
       setMessage(playerBJ ? 'Even money declined' : 'No insurance');
     }
     render();
-    await sleep(DEAL_DELAY);
+    await sleep(dealDelay());
     await afterInitialDeal();
   }
 
@@ -332,13 +364,13 @@
     // 딜러가 A나 10을 보이면 블랙잭인지 먼저 확인
     if (BJ.dealerShouldPeek(dealerCards[0])) {
       setMessage('Dealer checks for blackjack…');
-      await sleep(DEAL_DELAY * 2);
+      await sleep(dealDelay() * 2);
       if (BJ.isBlackjack(dealerCards)) {
         setMessage('Dealer has blackjack!');
         return finishRound();
       }
       setMessage(insuranceBet ? `No dealer blackjack. Insurance ${money(insuranceBet)} lost` : 'No dealer blackjack');
-      await sleep(DEAL_DELAY);
+      await sleep(dealDelay());
     }
 
     if (BJ.isBlackjack(hands[0].cards)) return finishRound();
@@ -360,7 +392,7 @@
     if (BJ.isBust(hand.cards)) {
       setMessage('Bust!');
       hand.done = true;
-      await sleep(DEAL_DELAY);
+      await sleep(dealDelay());
       return nextHand();
     }
     phase = 'player';
@@ -387,13 +419,27 @@
     hand.doubled = true;
     render();
     setMessage(`Double down. One card only`);
-    await sleep(DEAL_DELAY);
+    await sleep(dealDelay());
     await dealTo(hand.cards);
     if (BJ.isBust(hand.cards)) {
       setMessage('Bust!');
-      await sleep(DEAL_DELAY);
+      await sleep(dealDelay());
     }
     hand.done = true;
+    await nextHand();
+  }
+
+  // 서렌더: 베팅의 절반을 돌려받고 이 손을 포기 (처음 두 장에서만)
+  async function surrender() {
+    const hand = currentHand();
+    if (phase !== 'player' || !BJ.availableActions(hand, hands.length, bankroll, rules).surrender) return;
+    checkDecision('surrender');
+    phase = 'busy';
+    hand.surrendered = true;
+    hand.done = true;
+    render();
+    setMessage(`Surrender. Half the bet (${money(BJ.surrenderRefund(hand.bet))}) comes back`);
+    await sleep(dealDelay() * 1.5);
     await nextHand();
   }
 
@@ -410,7 +456,7 @@
     hands.splice(active + 1, 0, newHand);
     render();
     setMessage(aces ? 'Split aces. One card each' : 'Split');
-    await sleep(DEAL_DELAY);
+    await sleep(dealDelay());
     await playHand(active);   // 현재 손부터 다시 진행 (두 번째 카드 받기)
   }
 
@@ -425,7 +471,7 @@
       // 에이스 스플릿 후 카드 한 장만 받는 경우 등: 선택할 게 없으니 자동 스탠드
       hand.done = true;
       render();
-      await sleep(DEAL_DELAY);
+      await sleep(dealDelay());
       return nextHand();
     }
     phase = 'player';
@@ -444,13 +490,13 @@
     render();
     holeHidden = false;
     render();
-    const anyoneStanding = hands.some((h) => !BJ.isBust(h.cards));
+    const anyoneStanding = hands.some((h) => !BJ.isBust(h.cards) && !h.surrendered);
     if (anyoneStanding) {
       setMessage("Dealer's turn");
-      await sleep(DEAL_DELAY * 1.5);
+      await sleep(dealDelay() * 1.5);
       while (BJ.dealerShouldHit(dealerCards, rules)) await dealTo(dealerCards);
     } else {
-      await sleep(DEAL_DELAY);   // 모두 버스트면 딜러는 카드를 받지 않고 홀카드만 보여줌
+      await sleep(dealDelay());   // 모두 버스트/서렌더면 딜러는 카드를 받지 않고 홀카드만 보여줌
     }
     finishRound();
   }
@@ -465,13 +511,15 @@
 
     hands.forEach((hand, i) => {
       let result, payout;
-      if (evenMoney) {
+      if (hand.surrendered) {
+        result = 'lose'; payout = BJ.surrenderRefund(hand.bet);   // 서렌더: 절반만 돌려받음
+      } else if (evenMoney) {
         result = 'win'; payout = hand.bet * 2;            // 이븐머니: 딜러 결과와 상관없이 1:1
       } else {
         ({ result, payout } = BJ.settle(hand.cards, dealerCards, hand.bet, rules, hand.fromSplit));
       }
       hand.result = result;
-      hand.resultLabel = resultTitle(result, evenMoney);
+      hand.resultLabel = hand.surrendered ? 'Surrender' : resultTitle(result, evenMoney);
       totalPayout += payout;
       totalBet += hand.bet;
       if (hands.length > 1) lines.push(`Hand ${i + 1}: ${hand.resultLabel} ${signed(payout - hand.bet)}`);
@@ -508,7 +556,7 @@
     let title, cls;
     if (hands.length === 1 && !insuranceBet) {
       const h = hands[0];
-      title = evenMoney ? 'Even Money' : { blackjack: 'Blackjack!', win: 'You Win', lose: 'You Lose', push: 'Push' }[h.result];
+      title = h.surrendered ? 'Surrender' : evenMoney ? 'Even Money' : { blackjack: 'Blackjack!', win: 'You Win', lose: 'You Lose', push: 'Push' }[h.result];
       cls = h.result;
     } else {
       title = net > 0 ? 'You Win' : net < 0 ? 'You Lose' : 'Break Even';
@@ -657,6 +705,77 @@
     el.statsView.classList.remove('hidden');
   }
   function closeStats() { el.statsView.classList.add('hidden'); }
+
+  // ---------- 설정 화면 ----------
+  function settingsNote(text, ok = false) {
+    el.settingsNote.textContent = text;
+    el.settingsNote.className = 'settings-note' + (ok ? ' ok' : '') + (text ? '' : ' hidden');
+  }
+
+  // 현재 값으로 설정 화면의 컨트롤을 채움
+  function renderSettings() {
+    for (const input of el.settingInputs) {
+      const value = input.dataset.rule ? rules[input.dataset.rule] : prefs[input.dataset.pref];
+      if (input.type === 'checkbox') input.checked = !!value;
+      else input.value = String(value);
+    }
+  }
+
+  function readSetting(input) {
+    if (input.type === 'checkbox') return input.checked;
+    if (input.dataset.type === 'number') return Number(input.value);
+    if (input.dataset.type === 'boolean') return input.value === 'true';
+    return input.value;
+  }
+
+  function onSettingChange(input) {
+    const value = readSetting(input);
+    if (input.dataset.pref) {
+      if (input.dataset.pref === 'coachMode') setCoachMode(value);
+      else { prefs[input.dataset.pref] = value; saveState(); render(); }
+      settingsNote('');
+      return;
+    }
+    const key = input.dataset.rule;
+    const candidate = { ...rules, [key]: value };
+    const problem = BJ.rulesProblem(candidate);
+    if (problem) {
+      settingsNote(problem);
+      renderSettings();   // 잘못된 값은 되돌림
+      return;
+    }
+    if (key === 'decks' && value !== rules.decks) shoeNeedsReset = true;
+    rules[key] = value;
+    saveRules();
+    settingsNote(phase === 'betting' ? 'Saved' : 'Saved. Applies from the next hand', true);
+    render();
+  }
+
+  function openSettings() {
+    settingsNote('');
+    renderSettings();
+    el.settingsView.classList.remove('hidden');
+  }
+  function closeSettings() { el.settingsView.classList.add('hidden'); }
+
+  function resetBankroll() {
+    if (phase !== 'betting') { settingsNote('Finish the current hand first'); return; }
+    bankroll = rules.startingBankroll;
+    bet = 0;
+    saveState();
+    render();
+    settingsNote(`Bankroll set to ${money(bankroll)}`, true);
+  }
+
+  function restoreDefaultRules() {
+    const decksChanged = rules.decks !== BJ.DEFAULT_RULES.decks;
+    Object.assign(rules, BJ.DEFAULT_RULES);
+    if (decksChanged) shoeNeedsReset = true;
+    saveRules();
+    renderSettings();
+    render();
+    settingsNote('Default rules restored (Cache Creek 6-deck table)', true);
+  }
   function resetStats() {
     if (!confirm('Reset all stats? This cannot be undone.')) return;
     stats = Stats.empty();
@@ -674,6 +793,7 @@
   el.standBtn.addEventListener('click', stand);
   el.doubleBtn.addEventListener('click', doubleDown);
   el.splitBtn.addEventListener('click', split);
+  el.surrenderBtn.addEventListener('click', surrender);
   el.insuranceBtn.addEventListener('click', () => afterInsurance(true));
   el.noInsuranceBtn.addEventListener('click', () => afterInsurance(false));
   el.nextBtn.addEventListener('click', nextRound);
@@ -685,7 +805,12 @@
   el.statsBtn.addEventListener('click', openStats);
   el.statsCloseBtn.addEventListener('click', closeStats);
   el.statsResetBtn.addEventListener('click', resetStats);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChart(); closeStats(); } });
+  el.settingsBtn.addEventListener('click', openSettings);
+  el.settingsCloseBtn.addEventListener('click', closeSettings);
+  el.resetBankrollBtn.addEventListener('click', resetBankroll);
+  el.defaultRulesBtn.addEventListener('click', restoreDefaultRules);
+  for (const input of el.settingInputs) input.addEventListener('change', () => onSettingChange(input));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeChart(); closeStats(); closeSettings(); } });
 
   // 테스트용: 주소 뒤에 ?debug 를 붙이면 다음에 나올 카드를 정할 수 있음
   // 예: __rig('8♠','A♦','8♥','K♣')  → 플레이어 8, 딜러 A, 플레이어 8, 딜러 K 순서
@@ -697,6 +822,7 @@
     };
     window.__decisions = () => roundDecisions;
     window.__stats = () => stats;
+    window.__rules = () => rules;
   }
 
   render();

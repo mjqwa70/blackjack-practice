@@ -22,6 +22,7 @@
       <button class="btn small secondary" id="chart-btn">Chart</button>
       <button class="btn small secondary" id="stats-btn">Stats</button>
       <button class="btn small secondary" id="coach-btn">Coach: Mistakes</button>
+      <button class="btn small secondary" id="settings-btn" aria-label="Settings">⚙</button>
     </div>
   </header>
 
@@ -86,6 +87,7 @@
         <button class="btn action big" id="double-btn" disabled>Double</button>
         <button class="btn action big" id="split-btn" disabled>Split</button>
       </div>
+      <button class="btn secondary hidden" id="surrender-btn" disabled>Surrender</button>
     </div>
 
     <!-- 인슈어런스 / 이븐머니 -->
@@ -116,6 +118,81 @@
     <div id="chart-tables"></div>
     <div class="legend" id="chart-legend"></div>
     <p class="overlay-note">Dealer's up card runs across the top; your hand runs down the side. Source: wizardofodds.com basic strategy for these rules.</p>
+  </div>
+
+  <!-- 설정 -->
+  <div class="overlay hidden" id="settings-view">
+    <div class="overlay-header">
+      <div>
+        <h2>Settings</h2>
+        <div class="overlay-sub">Rule changes apply from the next hand</div>
+      </div>
+      <button class="btn small secondary" id="settings-close-btn">Close</button>
+    </div>
+    <div class="settings-note hidden" id="settings-note"></div>
+
+    <h3>Practice</h3>
+    <label class="setting"><span>Coach</span>
+      <select data-pref="coachMode">
+        <option value="mistakes">Mistakes only</option>
+        <option value="hint">Hints + mistakes</option>
+        <option value="off">Off (real table)</option>
+      </select></label>
+    <label class="setting"><span>Dealing speed</span>
+      <select data-pref="speed">
+        <option value="slow">Slow</option>
+        <option value="normal">Normal</option>
+        <option value="fast">Fast</option>
+      </select></label>
+    <label class="setting"><span>Show hand totals while playing<small>Off = practice adding the cards yourself</small></span>
+      <input type="checkbox" data-pref="showTotals"></label>
+
+    <h3>Table rules</h3>
+    <label class="setting"><span>Decks in the shoe</span>
+      <select data-rule="decks" data-type="number">
+        <option value="1">1 deck</option>
+        <option value="2">2 decks</option>
+        <option value="4">4 decks</option>
+        <option value="6">6 decks</option>
+        <option value="8">8 decks</option>
+      </select></label>
+    <label class="setting"><span>Dealer on soft 17<small>Cache Creek: stands</small></span>
+      <select data-rule="dealerHitsSoft17" data-type="boolean">
+        <option value="false">Stands (S17)</option>
+        <option value="true">Hits (H17)</option>
+      </select></label>
+    <label class="setting"><span>Blackjack pays<small>Avoid 6:5 tables</small></span>
+      <select data-rule="blackjackPayout" data-type="number">
+        <option value="1.5">3 to 2</option>
+        <option value="1.2">6 to 5</option>
+      </select></label>
+    <label class="setting"><span>Double after split</span>
+      <input type="checkbox" data-rule="doubleAfterSplit"></label>
+    <label class="setting"><span>Max splits<small>3 splits = up to 4 hands</small></span>
+      <select data-rule="maxSplits" data-type="number">
+        <option value="1">1 (2 hands)</option>
+        <option value="2">2 (3 hands)</option>
+        <option value="3">3 (4 hands)</option>
+      </select></label>
+    <label class="setting"><span>Split aces get one card only</span>
+      <input type="checkbox" data-rule="splitAcesOneCard"></label>
+    <label class="setting"><span>Resplit aces</span>
+      <input type="checkbox" data-rule="resplitAces"></label>
+    <label class="setting"><span>Late surrender<small>Give up half the bet on your first two cards</small></span>
+      <input type="checkbox" data-rule="surrender"></label>
+
+    <h3>Money</h3>
+    <label class="setting"><span>Table minimum</span>
+      <span class="money-input">$<input type="number" inputmode="numeric" min="1" step="1" data-rule="minBet" data-type="number"></span></label>
+    <label class="setting"><span>Table maximum</span>
+      <span class="money-input">$<input type="number" inputmode="numeric" min="1" step="1" data-rule="maxBet" data-type="number"></span></label>
+    <label class="setting"><span>Starting bankroll<small>Used by the Refill button</small></span>
+      <span class="money-input">$<input type="number" inputmode="numeric" min="1" step="1" data-rule="startingBankroll" data-type="number"></span></label>
+
+    <div class="row" style="margin-top: 16px">
+      <button class="btn secondary" id="reset-bankroll-btn">Reset Bankroll</button>
+      <button class="btn secondary" id="default-rules-btn">Default Rules</button>
+    </div>
   </div>
 
   <!-- 기록과 통계 -->

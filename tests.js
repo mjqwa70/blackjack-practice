@@ -209,6 +209,25 @@
     assertEqual(BJ.availableActions(H(hand('10', '6'), 25, { fromSplit: true }), 2, 275, SUR).surrender, false);
   });
 
+  test('서렌더하면 베팅의 절반을 돌려받음', () => {
+    assertEqual(BJ.surrenderRefund(20), 10);
+    assertEqual(BJ.surrenderRefund(25), 12.5);
+  });
+  test('스플릿 최대 횟수 설정: 1번이면 두 손에서 더 못 나눔', () => {
+    const ONE = { ...R, maxSplits: 1 };
+    assertEqual(BJ.availableActions(H(hand('8', '8')), 1, 275, ONE).split, true);
+    assertEqual(BJ.availableActions(H(hand('8', '8'), 25, { fromSplit: true }), 2, 275, ONE).split, false);
+  });
+  test('설정값 검사: 덱 수, 최소/최대 베팅, 시작 자금, 스플릿 횟수', () => {
+    assertEqual(BJ.rulesProblem(R), null);
+    assertEqual(BJ.rulesProblem({ ...R, decks: 3 }), 'Decks must be 1, 2, 4, 6 or 8');
+    assertEqual(BJ.rulesProblem({ ...R, minBet: 0 }), 'Minimum bet must be at least $1');
+    assertEqual(BJ.rulesProblem({ ...R, minBet: 50, maxBet: 25 }), 'Maximum bet must be at least the minimum bet');
+    assertEqual(BJ.rulesProblem({ ...R, startingBankroll: 10 }), 'Starting bankroll must cover the minimum bet');
+    assertEqual(BJ.rulesProblem({ ...R, maxSplits: 0 }), 'Max splits must be 1 to 3');
+    assertEqual(BJ.rulesProblem({ ...R, decks: 8, dealerHitsSoft17: true, blackjackPayout: 1.2 }), null);
+  });
+
   // ---------- 인슈어런스 ----------
   test('인슈어런스 최대 금액은 베팅의 절반', () => {
     assertEqual(BJ.maxInsurance(20), 10);
