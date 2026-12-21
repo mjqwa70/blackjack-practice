@@ -645,6 +645,10 @@ body.touring .topbar { position: relative; z-index: 26; pointer-events: none; }
 .chip-5   { background: #d32f2f; }
 .chip-25  { background: #2e7d32; }
 .chip-100 { background: #212121; }
+.chip-500 { background: #6a1b9a; }   /* 보라 */
+.chip-1000 { background: #ef6c00; }  /* 주황 */
+.chip-5000 { background: #5d4037; }  /* 갈색 */
+.chip-1000, .chip-5000 { font-size: 15px; }
 
 .hidden { display: none !important; }
 

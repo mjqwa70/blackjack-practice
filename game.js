@@ -227,6 +227,15 @@ const BJ = (() => {
     return issue ? { issue } : { rules: next };
   }
 
+  // ---------- 칩 종류 ----------
+  // 테이블 미니멈에 맞는 칩 4가지 (실제 카지노 관례: $15~$25 테이블은 빨강/초록, 고액은 검정/보라/주황)
+  function chipSet(minBet) {
+    if (minBet < 50) return [1, 5, 25, 100];
+    if (minBet < 200) return [5, 25, 100, 500];
+    if (minBet < 1000) return [25, 100, 500, 1000];
+    return [100, 500, 1000, 5000];
+  }
+
   // ---------- 베팅 검사 ----------
   // 베팅할 수 있으면 null, 아니면 { code, amount } (code: none | min | max | bankroll)
   function betIssue(bet, bankroll, rules) {
@@ -255,6 +264,6 @@ const BJ = (() => {
     handValue, isBlackjack, isPair, isBust, describeHand,
     makeHand, availableActions, maxInsurance, insurancePayout, surrenderRefund,
     dealerShouldHit, playDealer, dealerShouldPeek,
-    settle, betProblem, betIssue, rulesProblem, rulesIssue, tableSetup,
+    settle, betProblem, betIssue, rulesProblem, rulesIssue, tableSetup, chipSet,
   };
 })();

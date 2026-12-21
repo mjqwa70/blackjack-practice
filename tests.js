@@ -602,6 +602,23 @@
     I18N.setLang('en');
   });
 
+  // ---------- 칩 종류 (BJ.chipSet) ----------
+  test('칩 종류: 미니멈에 따라 바뀐다 ($15 → 1/5/25/100, $50 → 5/25/100/500, $200 → 25/100/500/1000, $1000 → 100/500/1000/5000)', () => {
+    assertEqual(BJ.chipSet(15), [1, 5, 25, 100]);
+    assertEqual(BJ.chipSet(25), [1, 5, 25, 100]);
+    assertEqual(BJ.chipSet(50), [5, 25, 100, 500]);
+    assertEqual(BJ.chipSet(100), [5, 25, 100, 500]);
+    assertEqual(BJ.chipSet(200), [25, 100, 500, 1000]);
+    assertEqual(BJ.chipSet(500), [25, 100, 500, 1000]);
+    assertEqual(BJ.chipSet(1000), [100, 500, 1000, 5000]);
+  });
+  test('칩 종류: 어떤 미니멈이든 칩으로 정확히 미니멈을 만들 수 있다', () => {
+    for (const m of [15, 25, 50, 100, 200, 500, 1000]) {
+      const smallest = Math.min(...BJ.chipSet(m));
+      assertEqual(m % smallest, 0, `$${m} 테이블의 가장 작은 칩 $${smallest}`);
+    }
+  });
+
   // ---------- 다국어 (i18n.js) ----------
   const EN = I18N.STRINGS.en, KO = I18N.STRINGS.ko;
 

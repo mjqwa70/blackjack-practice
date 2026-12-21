@@ -140,7 +140,7 @@
     hands: $('player-hands'), betSpot: $('bet-spot'), bet: $('bet'), bots: $('bots'), table: document.querySelector('.table'),
     result: $('result'), resultTitle: $('result-title'), resultAmount: $('result-amount'), resultDetail: $('result-detail'),
     panelBetting: $('panel-betting'), panelPlay: $('panel-play'), panelInsurance: $('panel-insurance'), panelResult: $('panel-result'),
-    chips: Array.from(document.querySelectorAll('.chip')),
+    chipsBox: $('chips'), chips: [],   // 칩 버튼은 renderChips()가 미니멈에 맞춰 만듦
     clearBtn: $('clear-btn'), minBetBtn: $('min-bet-btn'), rebetBtn: $('rebet-btn'), dealBtn: $('deal-btn'), refillBtn: $('refill-btn'),
     hitBtn: $('hit-btn'), standBtn: $('stand-btn'), doubleBtn: $('double-btn'), splitBtn: $('split-btn'), surrenderBtn: $('surrender-btn'),
     insuranceBtn: $('insurance-btn'), noInsuranceBtn: $('no-insurance-btn'), insuranceTitle: $('insurance-title'),
@@ -331,7 +331,27 @@
     if (phase === 'player' || phase === 'busy') renderActions();
   }
 
+  // 테이블 미니멈이 바뀌면 칩 종류도 바꿈 (같으면 그대로 둠)
+  let chipKey = '';
+  function renderChips() {
+    const set = BJ.chipSet(rules.minBet);
+    const key = set.join(',');
+    if (key === chipKey) return;
+    chipKey = key;
+    el.chipsBox.innerHTML = '';
+    el.chips = set.map((v) => {
+      const b = document.createElement('button');
+      b.className = `chip chip-${v}`;
+      b.dataset.value = v;
+      b.textContent = v >= 1000 ? `$${v / 1000}K` : `$${v}`;
+      b.addEventListener('click', () => addChip(v));
+      el.chipsBox.appendChild(b);
+      return b;
+    });
+  }
+
   function renderBetting() {
+    renderChips();
     const broke = bankroll < rules.minBet;
     el.refillBtn.classList.toggle('hidden', !broke);
     el.dealBtn.classList.toggle('hidden', broke);
@@ -1356,7 +1376,6 @@
   }
 
   // ---------- 버튼 연결 ----------
-  for (const chip of el.chips) chip.addEventListener('click', () => addChip(Number(chip.dataset.value)));
   el.clearBtn.addEventListener('click', clearBet);
   el.minBetBtn.addEventListener('click', betMinimum);
   el.rebetBtn.addEventListener('click', rebet);
