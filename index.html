@@ -9,7 +9,7 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
 <div id="app">
@@ -44,6 +44,13 @@
 
     <div class="message" id="message">Tap chips to place your bet</div>
 
+    <!-- 매 판 결과. 봇이 없으면 테이블 가운데에 떠 있고, 봇이 있으면 여기(딜러와 봇 사이)에 끼어 들어감 -->
+    <div class="result hidden" id="result">
+      <div class="result-title" id="result-title"></div>
+      <div class="result-amount" id="result-amount"></div>
+      <div class="result-detail hidden" id="result-detail"></div>
+    </div>
+
     <!-- 가상 플레이어(봇)들. 내 자리는 "You" 표시 -->
     <div class="bots hidden" id="bots"></div>
 
@@ -56,12 +63,6 @@
       </div>
     </section>
 
-    <!-- 매 판 결과 -->
-    <div class="result hidden" id="result">
-      <div class="result-title" id="result-title"></div>
-      <div class="result-amount" id="result-amount"></div>
-      <div class="result-detail hidden" id="result-detail"></div>
-    </div>
   </main>
 
   <!-- 하단 조작부 -->
@@ -330,7 +331,7 @@
       <button class="btn secondary" id="reset-bankroll-btn" data-i18n="set.resetBankroll">Reset Bankroll</button>
       <button class="btn secondary" id="default-rules-btn" data-i18n="set.defaultRules">Default Rules</button>
     </div>
-    <div class="version">Version 13</div>
+    <div class="version">Version 14</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -357,10 +358,10 @@
   </div>
 
 </div>
-  <script src="game.js?v=13"></script>
-  <script src="strategy.js?v=13"></script>
-  <script src="stats.js?v=13"></script>
-  <script src="i18n.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="game.js?v=14"></script>
+  <script src="strategy.js?v=14"></script>
+  <script src="stats.js?v=14"></script>
+  <script src="i18n.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
