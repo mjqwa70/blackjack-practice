@@ -9,7 +9,7 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -185,8 +185,15 @@
       <dt>Pit boss / Floor</dt><dd>The supervisor behind the dealers. Ask them about rules or disputes.</dd>
     </dl>
 
-    <h3>About this app</h3>
-    <button class="btn secondary" id="tour-replay-btn">Show the quick tour again</button>
+    <h3>About this app: the coach</h3>
+    <p class="overlay-note">The coach compares every Hit, Stand, Double, Split and insurance choice with basic strategy for the current rules. Three modes:</p>
+    <div class="help-box" id="coach-help-guide">
+      <div class="help-row"><b>On</b> — You decide first. The coach speaks up only when your play differs from basic strategy, and the round's mistakes are listed in the result box. Best for testing yourself.</div>
+      <div class="help-row"><b>Hints</b> — Before each decision, the right play and the reason appear automatically. Best while you are still learning the chart.</div>
+      <div class="help-row"><b>Off</b> — Nothing is shown. Your record still counts. Best right before a real casino visit.</div>
+      <div class="help-row tip">Not sure? Start with <b>Hints</b>, switch to <b>On</b> once you are right most of the time, and use <b>Off</b> to rehearse the real table. The <b>Coach</b> button at the top switches modes any time.</div>
+    </div>
+    <button class="btn secondary" id="tour-replay-btn" style="margin-top: 10px">Show the quick tour again</button>
   </div>
 
   <!-- 첫 실행 안내 (투어) -->
@@ -222,6 +229,12 @@
         <option value="hint">Show right play first</option>
         <option value="off">Off (real table)</option>
       </select></label>
+    <div class="help-box" id="coach-help">
+      <div class="help-row"><b>On</b> — You decide first. The coach speaks up only when your play differs from basic strategy, and the round's mistakes are listed in the result box. Best for testing yourself.</div>
+      <div class="help-row"><b>Hints</b> — Before each decision, the right play and the reason appear automatically. Best while you are still learning the chart.</div>
+      <div class="help-row"><b>Off</b> — Nothing is shown. Your record still counts. Best right before a real casino visit.</div>
+      <div class="help-row tip">Not sure? Start with <b>Hints</b>, switch to <b>On</b> once you are right most of the time, and use <b>Off</b> to rehearse the real table. The <b>Coach</b> button at the top switches modes any time.</div>
+    </div>
     <label class="setting"><span>Dealing speed</span>
       <select data-pref="speed">
         <option value="slow">Slow</option>
@@ -277,7 +290,7 @@
       <button class="btn secondary" id="reset-bankroll-btn">Reset Bankroll</button>
       <button class="btn secondary" id="default-rules-btn">Default Rules</button>
     </div>
-    <div class="version">Version 6</div>
+    <div class="version">Version 7</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -304,9 +317,9 @@
   </div>
 
 </div>
-  <script src="game.js?v=6"></script>
-  <script src="strategy.js?v=6"></script>
-  <script src="stats.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="game.js?v=7"></script>
+  <script src="strategy.js?v=7"></script>
+  <script src="stats.js?v=7"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

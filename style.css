@@ -261,6 +261,7 @@ body {
 }
 .coach.bad { border-left-color: #ff8a80; background: rgba(198, 40, 40, 0.25); }
 .coach.hint { border-left-color: #80deea; background: rgba(0, 131, 143, 0.3); }
+.coach.info { border-left-color: #ffd966; background: rgba(249, 168, 37, 0.18); }
 .coach-title { font-weight: 800; font-size: 15px; margin-bottom: 2px; }
 .coach.bad .coach-title { color: #ff8a80; }
 .coach.hint .coach-title { color: #80deea; }
@@ -370,6 +371,10 @@ body.touring .topbar { position: relative; z-index: 26; pointer-events: none; }
   font-size: 15px;
 }
 .setting > span:first-child { flex: 1; }
+.help-box { padding: 10px 12px; margin: -2px 0 10px; background: rgba(0, 0, 0, 0.2); border-radius: 12px; font-size: 13px; line-height: 1.45; opacity: 0.92; }
+.help-row + .help-row { margin-top: 6px; }
+.help-row b { color: #ffd966; }
+.help-row.tip { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.15); }
 .setting small { display: block; font-size: 12px; opacity: 0.7; margin-top: 2px; }
 .setting select, .setting input[type="number"] {
   font: inherit;
