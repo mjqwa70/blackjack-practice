@@ -37,15 +37,17 @@ const Stats = (() => {
   // }
   function recordRound(stats, round) {
     const s = { ...normalize(stats), mistakes: JSON.parse(JSON.stringify(normalize(stats).mistakes)) };
-    s.rounds += 1;
-    s.net += round.net || 0;
-
-    for (const hand of round.hands || []) {
-      s.hands += 1;
-      if (hand.result === 'win' || hand.result === 'blackjack') s.won += 1;
-      else if (hand.result === 'lose') s.lost += 1;
-      else if (hand.result === 'push') s.pushed += 1;
-      if (hand.blackjack || hand.result === 'blackjack') s.blackjacks += 1;
+    // 드릴(약점 연습) 판은 일부러 어려운 손만 나오므로 승패·손익에는 넣지 않고 전략 선택만 기록
+    if (!round.drill) {
+      s.rounds += 1;
+      s.net += round.net || 0;
+      for (const hand of round.hands || []) {
+        s.hands += 1;
+        if (hand.result === 'win' || hand.result === 'blackjack') s.won += 1;
+        else if (hand.result === 'lose') s.lost += 1;
+        else if (hand.result === 'push') s.pushed += 1;
+        if (hand.blackjack || hand.result === 'blackjack') s.blackjacks += 1;
+      }
     }
 
     for (const d of round.decisions || []) {

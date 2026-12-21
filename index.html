@@ -9,7 +9,7 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div id="app">
@@ -37,6 +37,11 @@
 
   <!-- 테이블 -->
   <main class="table">
+    <!-- 약점 연습(드릴) 중일 때만 보이는 띠 -->
+    <div class="drill-bar hidden" id="drill-bar">
+      <span id="drill-text"></span>
+      <button class="btn small secondary" id="drill-exit-btn" data-i18n="drill.exit">Exit</button>
+    </div>
     <section class="seat dealer">
       <div class="seat-label"><span data-i18n="table.dealer">Dealer</span> <span class="total" id="dealer-total"></span></div>
       <div class="cards" id="dealer-cards"></div>
@@ -87,6 +92,7 @@
       </div>
       <button class="btn primary big" id="deal-btn" data-i18n="btn.deal">Deal</button>
       <button class="btn warning big hidden" id="refill-btn">Refill Bankroll ($300)</button>
+      <button class="btn secondary" id="drill-btn" data-i18n="btn.drill">Weak Spots Drill</button>
     </div>
 
     <!-- 플레이 단계 -->
@@ -116,6 +122,22 @@
       <button class="btn primary big" id="next-btn" data-i18n="btn.nextHand">Next Hand</button>
     </div>
   </footer>
+
+  <!-- 약점 연습(드릴) 고르기 -->
+  <div class="overlay hidden" id="drill-view">
+    <div class="overlay-header">
+      <div>
+        <h2 data-i18n="drill.title">Weak Spots Drill</h2>
+        <div class="overlay-sub" data-i18n="drill.sub">Only the hands you pick are dealt, over and over</div>
+      </div>
+      <button class="btn small secondary" id="drill-close-btn" data-i18n="btn.close">Close</button>
+    </div>
+    <p class="overlay-note" data-i18n="drill.note">Bets and bankroll work as usual. Drill hands are not counted in your win/loss stats, but every decision is checked by the coach and counted toward your accuracy.</p>
+    <div id="drill-body"></div>
+    <div class="drill-foot">
+      <button class="btn primary big" id="drill-start-btn">Start</button>
+    </div>
+  </div>
 
   <!-- 기본 전략표 전체 보기 -->
   <div class="overlay hidden" id="chart-view">
@@ -204,6 +226,8 @@
       <div class="help-row" data-i18n="help.off"><b>Off</b> — The coach says nothing. Like a real casino.</div>
       <div class="help-row tip" data-i18n="help.tip">Still learning? Use <b>Hints</b>. Want to test yourself? Use <b>On</b>. This is the same as the <b>Coach</b> button at the top.</div>
     </div>
+    <h3 data-i18n="guide.drill.h">About this app: Weak Spots Drill</h3>
+    <p class="overlay-note" data-i18n="guide.drill.text">The Weak Spots Drill button (under Deal) deals only the hands you keep getting wrong, taken from your Stats, so you can repeat them until the right move is automatic. If you have no mistakes recorded yet, you can drill a set of classic tough spots instead. Tap Exit on the yellow bar to go back to normal play.</p>
     <button class="btn secondary" id="tour-replay-btn" style="margin-top: 10px" data-i18n="guide.tourAgain">Show the quick tour again</button>
   </div>
 
@@ -331,7 +355,7 @@
       <button class="btn secondary" id="reset-bankroll-btn" data-i18n="set.resetBankroll">Reset Bankroll</button>
       <button class="btn secondary" id="default-rules-btn" data-i18n="set.defaultRules">Default Rules</button>
     </div>
-    <div class="version">Version 16</div>
+    <div class="version">Version 17</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -358,10 +382,10 @@
   </div>
 
 </div>
-  <script src="game.js?v=16"></script>
-  <script src="strategy.js?v=16"></script>
-  <script src="stats.js?v=16"></script>
-  <script src="i18n.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="game.js?v=17"></script>
+  <script src="strategy.js?v=17"></script>
+  <script src="stats.js?v=17"></script>
+  <script src="i18n.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

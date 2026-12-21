@@ -118,6 +118,7 @@
   I18N.setLang(prefs.lang);
   let shoeNeedsReset = false;  // 덱 수를 바꾸면 다음 판에 새 슈
   let roundDecisions = [];     // 이번 판의 선택 기록 {situation, recommended, chosen, correct}
+  let drill = null;            // 약점 연습 중이면 { situations, hands, decisions, correct, current }
   let stats = loadStats();     // 누적 기록 (stats.js)
 
   let shoe = BJ.createShoe(rules);
@@ -157,6 +158,8 @@
     settingsBtn: $('settings-btn'), settingsView: $('settings-view'), settingsCloseBtn: $('settings-close-btn'), settingsNote: $('settings-note'),
     resetBankrollBtn: $('reset-bankroll-btn'), defaultRulesBtn: $('default-rules-btn'),
     settingInputs: Array.from(document.querySelectorAll('#settings-view [data-rule], #settings-view [data-pref]')),
+    drillBtn: $('drill-btn'), drillView: $('drill-view'), drillBody: $('drill-body'), drillStartBtn: $('drill-start-btn'), drillCloseBtn: $('drill-close-btn'),
+    drillBar: $('drill-bar'), drillText: $('drill-text'), drillExitBtn: $('drill-exit-btn'),
   };
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -289,6 +292,7 @@
 
   // ---------- 화면 갱신 ----------
   function render() {
+    renderDrill();
     el.bankroll.textContent = money(bankroll);
     el.bet.textContent = money(bet);
     el.shoeInfo.textContent = t('shoe.info', { decks: rules.decks, n: BJ.cardsRemaining(shoe) });
@@ -460,7 +464,7 @@
     saveState();
     hands = [BJ.makeHand([], bet)];
     active = 0;
-    seats = buildSeats();
+    seats = drill ? [{ me: true, n: 1 }] : buildSeats();   // 약점 연습은 봇 없이 나 혼자
     dealerCards = [];
     holeHidden = true;
     insuranceBet = 0;
@@ -787,11 +791,17 @@
     // 코치 배너는 판이 끝나면 내리고, 이번 판의 실수는 결과 상자에 정리해서 보여줌
     hideCoach();
 
-    // 기록에 더하기
+    // 기록에 더하기 (약점 연습 판은 선택만 기록되고 승패·손익에는 안 들어감)
+    if (drill) {
+      drill.hands += 1;
+      drill.decisions += roundDecisions.length;
+      drill.correct += roundDecisions.filter((d) => d.correct).length;
+    }
     stats = Stats.recordRound(stats, {
       hands: hands.map((h) => ({ result: h.result, blackjack: BJ.isBlackjack(h.cards, h.fromSplit) })),
       net: totalPayout - totalBet,
       decisions: roundDecisions,
+      drill: !!drill,
     });
     saveStats();
 
@@ -859,6 +869,100 @@
     phase = 'betting';
     clearTable();
     render();
+    if (drill) drillDeal();   // 약점 연습 중이면 베팅 화면을 건너뛰고 바로 다음 패
+  }
+
+  // ---------- 약점 집중 연습 (드릴) ----------
+  // 기록의 "자주 틀리는 상황"(또는 많이들 틀리는 대표 상황)만 골라 그 손만 반복해서 나눠 줌.
+  // 카드는 슈 안에서 찾아 맨 위로 옮겨 놓고(없으면 새로 만듦) 평소처럼 딜함
+  function openDrill() {
+    const mine = Stats.topMistakes(stats, 12);
+    const mineSet = new Set(mine.map((m) => m.situation));
+    const dealable = (sit) => STRATEGY.drillCards(sit) !== null;
+    const item = (sit, sub, count, checked) =>
+      `<li><label><input type="checkbox" data-sit="${sit}" ${checked ? 'checked' : ''}><div>${situationText(sit)}<small>${sub}</small></div></label>${count ? `<span class="count">${count}×</span>` : ''}</li>`;
+    let html = '';
+    if (mine.length === 0) html += `<p class="empty-note">${t('drill.noMistakes')}</p>`;
+    else {
+      html += `<h3>${t('drill.yourMistakes')}</h3><ul class="mistakes">`;
+      for (const m of mine) {
+        if (!dealable(m.situation)) continue;
+        html += item(m.situation, t('stats.mistakeLine', { rec: actionName(m.recommended), usual: actionName(m.usual) }), m.count, true);
+      }
+      html += '</ul>';
+    }
+    html += `<h3>${t('drill.classic')}</h3><ul class="mistakes">`;
+    for (const sit of STRATEGY.DRILL_CLASSICS) {
+      if (mineSet.has(sit)) continue;
+      html += item(sit, t('drill.classicNote'), 0, mine.length === 0);
+    }
+    html += '</ul>';
+    el.drillBody.innerHTML = html;
+    for (const box of el.drillBody.querySelectorAll('input')) box.addEventListener('change', renderDrillStart);
+    renderDrillStart();
+    el.drillView.scrollTop = 0;
+    el.drillView.classList.remove('hidden');
+  }
+  function drillPicked() { return Array.from(el.drillBody.querySelectorAll('input:checked')).map((b) => b.dataset.sit); }
+  function renderDrillStart() {
+    const n = drillPicked().length;
+    el.drillStartBtn.textContent = n ? t('drill.start', { n }) : t('drill.startEmpty');
+    el.drillStartBtn.disabled = n === 0;
+  }
+  function closeDrill() { el.drillView.classList.add('hidden'); }
+  function startDrill() {
+    const situations = drillPicked();
+    if (situations.length === 0) return;
+    drill = { situations, hands: 0, decisions: 0, correct: 0, current: null };
+    closeDrill();
+    closeStats();
+    render();
+    if (phase === 'betting') drillDeal();   // 판 중간이면 이 판이 끝난 뒤부터
+  }
+  function exitDrill() {
+    drill = null;
+    render();
+  }
+  // 슈 안에서 같은 숫자의 카드를 찾아 맨 위로 옮김 (없으면 새 카드를 끼움). 순서대로 나가게 됨
+  function rigShoe(cards) {
+    const taken = [];
+    for (const want of cards) {
+      const i = shoe.cards.findIndex((c, idx) => idx >= shoe.next && c.rank === want.rank && !taken.includes(c));
+      if (i >= 0) { taken.push(shoe.cards[i]); shoe.cards.splice(i, 1); }
+      else taken.push({ rank: want.rank, suit: want.suit });
+    }
+    shoe.cards.splice(shoe.next, 0, ...taken);
+  }
+  function drillDeal() {
+    if (!drill || phase !== 'betting') return;
+    // 베팅은 지난 판 금액(없으면 최소)으로 자동. 돈이 모자라면 평소 베팅 화면(잔고 채우기 포함)이 그대로 보임
+    bet = Math.min(lastBet || rules.minBet, bankroll, rules.maxBet);
+    if (BJ.betIssue(bet, bankroll, rules)) { render(); return; }   // 문제가 없으면 null
+    if (BJ.needsShuffle(shoe) || shoeNeedsReset) { shoe = BJ.createShoe(rules); shoeNeedsReset = false; }
+    // 같은 상황이 연달아 나오지 않게 고름
+    let pool = drill.situations.filter((s) => s !== drill.current);
+    if (pool.length === 0) pool = drill.situations;
+    const sit = pool[Math.floor(Math.random() * pool.length)];
+    const cards = STRATEGY.drillCards(sit);
+    if (!cards) {
+      drill.situations = drill.situations.filter((s) => s !== sit);
+      if (drill.situations.length === 0) { exitDrill(); return; }
+      return drillDeal();
+    }
+    drill.current = sit;
+    rigShoe([cards.player[0], cards.up, cards.player[1], cards.hole]);   // 나 → 딜러 → 나 → 딜러(엎음) 순서
+    render();
+    deal();
+  }
+  // 드릴 띠, 버튼 글자. render()에서 매번 부름
+  function renderDrill() {
+    el.drillBar.classList.toggle('hidden', !drill);
+    el.drillBtn.classList.toggle('hidden', !!drill || phase !== 'betting' || bankroll < rules.minBet);
+    el.nextBtn.textContent = drill ? t('drill.next') : t('btn.nextHand');
+    if (!drill) return;
+    const score = drill.decisions ? t('drill.score', { hands: drill.hands, acc: Math.round((drill.correct / drill.decisions) * 100) }) : t('drill.scoreEmpty');
+    const sit = drill.current ? t('drill.bar', { sit: `<b>${situationText(drill.current)}</b>` }) : t('drill.barIdle');
+    el.drillText.innerHTML = `${sit}<br><small>${score}</small>`;
   }
 
   // ---------- 베팅 조작 ----------
@@ -974,8 +1078,11 @@
       html += '<ul class="mistakes">' + top.map((m) =>
         `<li><div>${situationText(m.situation)}<small>${t('stats.mistakeLine', { rec: actionName(m.recommended), usual: actionName(m.usual) })}</small></div><span class="count">${m.count}×</span></li>`
       ).join('') + '</ul>';
+      html += `<button class="btn secondary stats-drill" id="stats-drill-btn">${t('drill.fromStats')}</button>`;
     }
     el.statsBody.innerHTML = html;
+    const drillFromStats = $('stats-drill-btn');
+    if (drillFromStats) drillFromStats.addEventListener('click', () => { closeStats(); openDrill(); });
     el.statsResetBtn.disabled = s.rounds === 0 && s.decisions === 0;
     el.statsExportBtn.disabled = el.statsResetBtn.disabled;
     el.statsView.classList.remove('hidden');
@@ -1083,6 +1190,7 @@
     renderSettings();
     if (!el.chartView.classList.contains('hidden')) openChart();
     if (!el.statsView.classList.contains('hidden')) openStats();
+    if (!el.drillView.classList.contains('hidden')) openDrill();
     if (!el.tourView.classList.contains('hidden')) renderTour();
   }
   function closeSettings() { el.settingsView.classList.add('hidden'); }
@@ -1117,7 +1225,7 @@
   }
   function openTour() {
     tourIndex = 0;
-    closeChart(); closeStats(); closeSettings(); closeGuide(); closeCoachMenu();
+    closeChart(); closeStats(); closeSettings(); closeGuide(); closeCoachMenu(); closeDrill();
     document.body.classList.add('touring');
     el.tourView.classList.remove('hidden');
     renderTour();
@@ -1174,6 +1282,10 @@
   el.insuranceBtn.addEventListener('click', () => afterInsurance(true));
   el.noInsuranceBtn.addEventListener('click', () => afterInsurance(false));
   el.nextBtn.addEventListener('click', nextRound);
+  el.drillBtn.addEventListener('click', openDrill);
+  el.drillCloseBtn.addEventListener('click', closeDrill);
+  el.drillStartBtn.addEventListener('click', startDrill);
+  el.drillExitBtn.addEventListener('click', exitDrill);
   el.coachBtn.addEventListener('click', toggleCoachMenu);
   for (const b of el.coachOptions) b.addEventListener('click', () => chooseCoachMode(b.dataset.mode));
   // 메뉴 바깥을 누르면 닫힘
@@ -1200,7 +1312,7 @@
   el.defaultRulesBtn.addEventListener('click', restoreDefaultRules);
   for (const input of el.settingInputs) input.addEventListener('change', () => onSettingChange(input));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeChart(); closeStats(); closeSettings(); closeGuide(); closeCoachMenu(); if (!el.tourView.classList.contains('hidden')) closeTour(); }
+    if (e.key === 'Escape') { closeChart(); closeStats(); closeSettings(); closeGuide(); closeCoachMenu(); closeDrill(); if (!el.tourView.classList.contains('hidden')) closeTour(); }
   });
 
   // 테스트용: 주소 뒤에 ?debug 를 붙이면 다음에 나올 카드를 정할 수 있음
@@ -1215,6 +1327,7 @@
     window.__stats = () => stats;
     window.__rules = () => rules;
     window.__seats = () => seats;
+    window.__drill = () => drill;
   }
 
   applyLanguage();

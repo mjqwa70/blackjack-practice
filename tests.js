@@ -662,6 +662,69 @@
     for (const k of keys) { assertEqual(typeof EN[k], 'string', k); assertEqual(typeof KO[k], 'string', k); }
   });
 
+  // ---------- 약점 집중 연습 (드릴) ----------
+  const DRILL_RULES = BJ.DEFAULT_RULES;
+  const sitOf = (c) => STRATEGY.recommend(BJ.makeHand(c.player, 15), c.up, 1, 300, DRILL_RULES).situation;
+  test('드릴: Hard 16 vs 10 → 에이스 없는 두 장 합 16, 페어 아님, 딜러 10, 딜러는 블랙잭 아님', () => {
+    for (let i = 0; i < 40; i++) {
+      const c = STRATEGY.drillCards('Hard 16 vs 10');
+      assertEqual(sitOf(c), 'Hard 16 vs 10');
+      assertEqual(BJ.isPair(c.player), false);
+      assertEqual(BJ.cardValue(c.up), 10);
+      assertEqual(BJ.isBlackjack([c.up, c.hole]), false);
+    }
+  });
+  test('드릴: Soft 18 vs 9 → A+7, 딜러 9', () => {
+    const c = STRATEGY.drillCards('Soft 18 vs 9');
+    assertEqual(sitOf(c), 'Soft 18 vs 9');
+    assertEqual(c.player.some((x) => x.rank === 'A'), true);
+    assertEqual(c.up.rank, '9');
+  });
+  test('드릴: 8,8 vs 6 → 8 두 장, 딜러 6', () => {
+    const c = STRATEGY.drillCards('8,8 vs 6');
+    assertEqual(sitOf(c), '8,8 vs 6');
+    assertEqual([c.player[0].rank, c.player[1].rank, c.up.rank], ['8', '8', '6']);
+  });
+  test('드릴: 딜러 A를 보이는 상황은 엎은 카드가 10이 아님 (블랙잭으로 끝나지 않게)', () => {
+    for (let i = 0; i < 40; i++) {
+      for (const sit of ['Hard 11 vs Ace', 'A,A vs Ace', 'Insurance offer', 'Even money offer']) {
+        const c = STRATEGY.drillCards(sit);
+        assertEqual(c.up.rank, 'A', sit);
+        assertEqual(BJ.isBlackjack([c.up, c.hole]), false, sit);
+      }
+    }
+  });
+  test('드릴: 인슈어런스 제안은 내 손이 블랙잭이 아니고, 이븐 머니 제안은 블랙잭', () => {
+    for (let i = 0; i < 40; i++) {
+      assertEqual(BJ.isBlackjack(STRATEGY.drillCards('Insurance offer').player), false);
+      assertEqual(BJ.isBlackjack(STRATEGY.drillCards('Even money offer').player), true);
+    }
+  });
+  test('드릴: 만들 수 없는 상황은 null (Hard 4, Hard 20, Soft 21, 엉뚱한 글자)', () => {
+    for (const sit of ['Hard 4 vs 6', 'Hard 20 vs 6', 'Soft 21 vs 6', 'Soft 12 vs 6', 'banana']) assertEqual(STRATEGY.drillCards(sit), null, sit);
+  });
+  test('드릴: 대표 상황 목록은 전부 만들 수 있고 상황 이름이 그대로 다시 나온다', () => {
+    for (const sit of STRATEGY.DRILL_CLASSICS) {
+      const c = STRATEGY.drillCards(sit);
+      assertEqual(c !== null, true, sit);
+      assertEqual(sitOf(c), sit);
+    }
+  });
+  test('드릴 판은 승패·손익 기록에 안 들어가고 선택만 기록된다', () => {
+    const s = Stats.recordRound(Stats.empty(), {
+      hands: [{ result: 'lose' }], net: -15, drill: true,
+      decisions: [{ situation: 'Hard 16 vs 10', recommended: 'hit', chosen: 'stand', correct: false }],
+    });
+    assertEqual([s.rounds, s.hands, s.lost, s.net], [0, 0, 0, 0]);
+    assertEqual([s.decisions, s.correct], [1, 0]);
+    assertEqual(Stats.topMistakes(s).length, 1);
+  });
+  test('드릴 안내 글자가 두 언어에 다 있다', () => {
+    for (const k of ['drill.yourMistakes', 'drill.classic', 'drill.noMistakes', 'drill.start', 'drill.startEmpty', 'drill.fromStats', 'drill.bar', 'drill.score', 'drill.next']) {
+      assertEqual(typeof EN[k], 'string', k); assertEqual(typeof KO[k], 'string', k);
+    }
+  });
+
   test('기기 언어가 없으면 영어', () => {
     // Node(터미널)에서는 navigator가 없음. 브라우저에서는 그 기기 언어가 en/ko 중 하나로 나옴
     assertEqual(I18N.LANGS.includes(I18N.detect()), true);

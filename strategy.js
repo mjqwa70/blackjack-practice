@@ -434,5 +434,64 @@ const STRATEGY = (() => {
     return parts.join(' · ');
   }
 
-  return { UP, ACTION_NAMES, REASONS, chartFor, classify, lookupCode, resolve, recommend, explain, botAction, insuranceAdvice, displayCode, describeRules };
+  // ---------- 약점 연습(드릴)용: 상황 글자 → 카드 ----------
+  // 'Hard 16 vs 10', 'Soft 18 vs 9', '8,8 vs 6', 'Hard 11 vs Ace', 'Insurance offer', 'Even money offer'를
+  // { player: [카드, 카드], up: 딜러 보이는 카드, hole: 딜러 엎은 카드 }로 바꿈. 딜러가 블랙잭이 되지 않게 엎은 카드를 고름.
+  // 만들 수 없는 상황(예: Hard 4는 2,2 페어뿐)은 null
+  const TENS = ['10', 'J', 'Q', 'K'];
+  const DRILL_CLASSICS = [
+    'Hard 16 vs 10', 'Hard 15 vs 10', 'Hard 12 vs 2', 'Hard 12 vs 3', 'Hard 13 vs 2', 'Hard 11 vs Ace', 'Hard 10 vs 10', 'Hard 9 vs 3',
+    'Soft 18 vs 9', 'Soft 18 vs 2', 'Soft 17 vs 3', 'Soft 13 vs 5',
+    '9,9 vs 9', '9,9 vs 7', '8,8 vs 10', 'A,A vs Ace', '4,4 vs 5', '2,2 vs 2', '7,7 vs 8', '6,6 vs 2',
+  ];
+  function drillCards(situation, rng = Math.random) {
+    const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+    const suit = () => pick(BJ.SUITS);
+    const rankFor = (value) => (value === 'A' || value === 'Ace' ? 'A' : value === '10' ? pick(TENS) : String(value));
+    const card = (value) => ({ rank: rankFor(value), suit: suit() });
+    const upRank = (u) => (u === 'Ace' ? 'A' : u);
+    // 딜러 엎은 카드: 보이는 카드와 합쳐 블랙잭이 되는 것만 피함
+    const hole = (up) => {
+      const ranks = BJ.RANKS.filter((r) => !(up === 'A' && TENS.includes(r)) && !(TENS.includes(up) && r === 'A'));
+      return { rank: pick(ranks), suit: suit() };
+    };
+    let m;
+    if ((m = /^Hard (\d+) vs (Ace|\d+)$/.exec(situation))) {
+      const total = Number(m[1]);
+      const combos = [];
+      for (let a = 2; a <= 10; a++) { const b = total - a; if (b >= 2 && b <= 10 && a < b) combos.push([a, b]); }
+      if (combos.length === 0) return null;
+      const [a, b] = pick(combos);
+      const up = rankFor(upRank(m[2]));
+      return { player: [card(String(a)), card(String(b))], up: { rank: up, suit: suit() }, hole: hole(up) };
+    }
+    if ((m = /^Soft (\d+) vs (Ace|\d+)$/.exec(situation))) {
+      const other = Number(m[1]) - 11;
+      if (other < 2 || other > 9) return null;   // 소프트 13~20만 (21은 블랙잭)
+      const up = rankFor(upRank(m[2]));
+      return { player: [card('A'), card(String(other))], up: { rank: up, suit: suit() }, hole: hole(up) };
+    }
+    if ((m = /^(A|\d+),\1 vs (Ace|\d+)$/.exec(situation))) {
+      const r = m[1];
+      const up = rankFor(upRank(m[2]));
+      let a, b;
+      if (r === '10') {   // 10끼리는 같은 그림이 아니어도 페어로 치는지에 따라
+        const anyTen = BJ.isPair([{ rank: '10', suit: '♠' }, { rank: 'K', suit: '♥' }]);
+        a = card(anyTen ? '10' : '10'); b = anyTen ? card('10') : { rank: a.rank, suit: suit() };
+      } else { a = card(r); b = card(r); }
+      return { player: [a, b], up: { rank: up, suit: suit() }, hole: hole(up) };
+    }
+    if (situation === 'Insurance offer') {
+      const combos = [];
+      for (let a = 2; a <= 10; a++) for (let b = a; b <= 10; b++) combos.push([a, b]);   // 블랙잭이 아닌 아무 손
+      const [a, b] = pick(combos);
+      return { player: [card(String(a)), card(String(b))], up: { rank: 'A', suit: suit() }, hole: hole('A') };
+    }
+    if (situation === 'Even money offer') {
+      return { player: [card('A'), card('10')], up: { rank: 'A', suit: suit() }, hole: hole('A') };
+    }
+    return null;
+  }
+
+  return { UP, ACTION_NAMES, REASONS, chartFor, classify, lookupCode, resolve, recommend, explain, botAction, insuranceAdvice, displayCode, describeRules, drillCards, DRILL_CLASSICS };
 })();
