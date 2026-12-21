@@ -50,9 +50,9 @@
   const COACH_LABELS = { mistakes: 'Coach: On', hint: 'Coach: Hints', off: 'Coach: Off' };
   // Coach 버튼으로 모드를 바꿀 때 잠깐 보여주는 설명
   const COACH_DESCRIPTIONS = {
-    mistakes: 'You decide first. The coach speaks up only when your play differs from basic strategy.',
-    hint: 'The right play and the reason appear before each decision.',
-    off: 'Nothing is shown, like a real table. Your record still counts. Details: ⚙ or ?',
+    mistakes: 'Play your way. If you make a wrong move, the coach tells you right after.',
+    hint: 'Before you move, the coach shows you the best move.',
+    off: 'The coach says nothing. Like a real casino.',
   };
   if (saved.prefs) {
     if (COACH_MODES.includes(saved.prefs.coachMode)) prefs.coachMode = saved.prefs.coachMode;
@@ -832,7 +832,7 @@
     { title: 'Welcome to the table', text: 'Practice blackjack the way it is played at Cache Creek: 6 decks, $15 minimum, dealer stands on soft 17. Tap chips to bet, tap Deal, then Hit, Stand, Double or Split.' },
     { button: 'chart-btn', badge: 'Chart', title: 'Basic strategy chart', text: 'The full chart for the current rules. Open it during a hand and your exact situation is outlined.' },
     { button: 'stats-btn', badge: 'Stats', title: 'Your record', text: 'Rounds, wins, net result, how often you match basic strategy, and the mistakes you make most. Copy a backup there so the record survives.' },
-    { button: 'coach-btn', badge: 'Coach: On', title: 'Strategy coach', text: 'Tap to switch modes. On: you act first, the coach speaks up only when you were wrong. Hints: shows the right play before you act. Off: real-table silence.' },
+    { button: 'coach-btn', badge: 'Coach: On', title: 'Coach', text: 'The coach knows the best move for every hand. On: tells you when you made a wrong move. Hints: shows the best move before you move. Off: says nothing. Tap the button to switch.' },
     { button: 'guide-btn', badge: '?', title: 'Real table guide', text: 'What this app cannot teach: buying in, hand signals, etiquette and the words you will hear from the dealer.' },
     { button: 'settings-btn', badge: '⚙', title: 'Settings', text: 'Rules (decks, soft 17, splits, surrender), table limits, dealing speed and coach mode. Defaults match Cache Creek.' },
   ];
