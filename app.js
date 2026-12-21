@@ -141,7 +141,7 @@
     result: $('result'), resultTitle: $('result-title'), resultAmount: $('result-amount'), resultDetail: $('result-detail'),
     panelBetting: $('panel-betting'), panelPlay: $('panel-play'), panelInsurance: $('panel-insurance'), panelResult: $('panel-result'),
     chips: Array.from(document.querySelectorAll('.chip')),
-    clearBtn: $('clear-btn'), rebetBtn: $('rebet-btn'), dealBtn: $('deal-btn'), refillBtn: $('refill-btn'),
+    clearBtn: $('clear-btn'), minBetBtn: $('min-bet-btn'), rebetBtn: $('rebet-btn'), dealBtn: $('deal-btn'), refillBtn: $('refill-btn'),
     hitBtn: $('hit-btn'), standBtn: $('stand-btn'), doubleBtn: $('double-btn'), splitBtn: $('split-btn'), surrenderBtn: $('surrender-btn'),
     insuranceBtn: $('insurance-btn'), noInsuranceBtn: $('no-insurance-btn'), insuranceTitle: $('insurance-title'),
     nextBtn: $('next-btn'),
@@ -341,6 +341,8 @@
       chip.disabled = broke || bet + v > bankroll || bet + v > rules.maxBet;
     }
     el.clearBtn.disabled = bet === 0;
+    el.minBetBtn.disabled = broke || bet === rules.minBet;
+    el.minBetBtn.textContent = t('bet.minBtn', { amount: money(rules.minBet) });
     el.rebetBtn.disabled = broke || lastBet === 0 || lastBet > bankroll;
     el.rebetBtn.textContent = lastBet ? t('bet.rebet', { amount: money(lastBet) }) : t('bet.rebetPlain');
 
@@ -977,6 +979,12 @@
     render();
   }
   function clearBet() { bet = 0; render(); }
+  // 테이블 미니멈을 한 번에 걸기 (이미 놓인 칩은 치우고 미니멈으로)
+  function betMinimum() {
+    if (phase !== 'betting' || bankroll < rules.minBet) return;
+    bet = rules.minBet;
+    render();
+  }
   function rebet() {
     if (lastBet > 0 && lastBet <= bankroll) { bet = lastBet; render(); }
   }
@@ -1350,6 +1358,7 @@
   // ---------- 버튼 연결 ----------
   for (const chip of el.chips) chip.addEventListener('click', () => addChip(Number(chip.dataset.value)));
   el.clearBtn.addEventListener('click', clearBet);
+  el.minBetBtn.addEventListener('click', betMinimum);
   el.rebetBtn.addEventListener('click', rebet);
   el.dealBtn.addEventListener('click', deal);
   el.refillBtn.addEventListener('click', refill);
