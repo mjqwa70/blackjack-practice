@@ -369,6 +369,10 @@ const I18N = (() => {
       'set.money': '돈', 'set.minBet': '최소 베팅', 'set.maxBet': '최대 베팅',
       'set.startBankroll': '시작 잔고<small>잔고 채우기 버튼에 쓰임</small>',
       'set.resetBankroll': '잔고 초기화', 'set.defaultRules': '기본 규칙',
+      'set.startOver': '처음부터 다시 시작 (테이블 다시 고르기)',
+      'set.startOverNote': '테이블 고르기 화면이 다시 열립니다. 미니멈과 가져갈 돈을 고르면 잔고가 그 금액으로 다시 시작합니다. 거기서 기록도 지울 수 있습니다.',
+      'setup.clearStats': '기록(통계)도 지우기<small>판 수, 승패, 정확도, 자주 틀리는 상황</small>',
+      'setup.cancel': '취소',
 
       'stats.title': '기록', 'stats.sub': '이 기기에 저장됨',
       'stats.backup': '백업',

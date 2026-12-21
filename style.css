@@ -420,6 +420,7 @@ body {
 }
 .setup-summary { font-size: 13px; opacity: 0.8; margin: 12px 0 10px; line-height: 1.4; }
 .setup-card .settings-note { margin-bottom: 10px; }
+.setup-clear { margin: 0 0 10px; font-size: 14px; }
 .btn.wide { width: 100%; }
 /* 설명 중인 실제 헤더 버튼을 빛나게 하고, 헤더는 어두운 막 위로 올림 */
 body.touring .topbar { position: relative; z-index: 26; pointer-events: none; }

@@ -155,7 +155,8 @@
     guideBtn: $('guide-btn'), guideView: $('guide-view'), guideCloseBtn: $('guide-close-btn'), tourReplayBtn: $('tour-replay-btn'),
     setupView: $('setup-view'), setupMinChoices: $('setup-min-choices'), setupBankChoices: $('setup-bank-choices'),
     setupMinInput: $('setup-min-input'), setupBankInput: $('setup-bank-input'), setupSummary: $('setup-summary'),
-    setupNote: $('setup-note'), setupStartBtn: $('setup-start-btn'),
+    setupNote: $('setup-note'), setupStartBtn: $('setup-start-btn'), setupCancelBtn: $('setup-cancel-btn'),
+    setupClearRow: $('setup-clear-row'), setupClearStats: $('setup-clear-stats'), startOverBtn: $('start-over-btn'),
     tourView: $('tour-view'), tourStep: $('tour-step'), tourBadge: $('tour-badge'), tourTitle: $('tour-title'), tourText: $('tour-text'),
     tourDots: $('tour-dots'), tourSkipBtn: $('tour-skip-btn'), tourNextBtn: $('tour-next-btn'),
     settingsBtn: $('settings-btn'), settingsView: $('settings-view'), settingsCloseBtn: $('settings-close-btn'), settingsNote: $('settings-note'),
@@ -1235,13 +1236,27 @@
       : '';
     el.setupStartBtn.disabled = !!r.issue;
   }
-  function openSetup() {
+  // again = 설정의 "처음부터 다시 시작"으로 연 것. 그때는 취소 버튼과 "기록도 지우기" 체크가 보이고 투어는 안 나옴
+  let setupAgain = false;
+  function openSetup(again) {
+    setupAgain = !!again;
     setup.minBet = rules.minBet;
     setup.bankroll = rules.startingBankroll;
+    el.setupClearStats.checked = false;
+    el.setupClearRow.classList.toggle('hidden', !setupAgain);
+    el.setupCancelBtn.classList.toggle('hidden', !setupAgain);
     renderSetup();
     el.setupView.classList.remove('hidden');
   }
-  // 자리에 앉기: 규칙과 잔고를 고른 값으로 맞추고 투어로 넘어감
+  function closeSetup() { el.setupView.classList.add('hidden'); }
+  // 설정 → 처음부터 다시 시작: 판이 끝난 상태에서만. 드릴 중이면 드릴도 끝냄
+  function startOver() {
+    if (phase !== 'betting') { settingsNote(t('set.finishHand')); return; }
+    if (drill) exitDrill();
+    closeSettings();
+    openSetup(true);
+  }
+  // 자리에 앉기: 규칙과 잔고를 고른 값으로 맞추고, 처음이면 투어로 넘어감
   function finishSetup() {
     const r = BJ.tableSetup(setup.minBet, setup.bankroll, rules);
     if (r.issue) { renderSetup(); return; }
@@ -1249,10 +1264,13 @@
     saveRules();
     bankroll = rules.startingBankroll;
     bet = 0;
+    lastBet = 0;
     saveState();
-    el.setupView.classList.add('hidden');
+    if (setupAgain && el.setupClearStats.checked) { stats = Stats.empty(); saveStats(); }
+    closeSetup();
     render();
-    openTour();
+    if (!setupAgain) openTour();
+    else setMessage(() => t('set.bankrollSet', { amount: money(bankroll) }));
   }
   function onSetupInput(input, key) {
     const v = Number(input.value);
@@ -1366,6 +1384,8 @@
   el.guideCloseBtn.addEventListener('click', closeGuide);
   el.tourReplayBtn.addEventListener('click', openTour);
   el.setupStartBtn.addEventListener('click', finishSetup);
+  el.setupCancelBtn.addEventListener('click', closeSetup);
+  el.startOverBtn.addEventListener('click', startOver);
   el.setupMinInput.addEventListener('change', () => onSetupInput(el.setupMinInput, 'minBet'));
   el.setupBankInput.addEventListener('change', () => onSetupInput(el.setupBankInput, 'bankroll'));
   el.tourNextBtn.addEventListener('click', tourNext);
