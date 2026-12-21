@@ -274,7 +274,6 @@ body {
 }
 .coach.bad { border-left-color: #ff8a80; background: rgba(198, 40, 40, 0.25); }
 .coach.hint { border-left-color: #80deea; background: rgba(0, 131, 143, 0.3); }
-.coach.info { border-left-color: #ffd966; background: rgba(249, 168, 37, 0.18); }
 .coach-title { font-weight: 800; font-size: 15px; margin-bottom: 2px; }
 .coach.bad .coach-title { color: #ff8a80; }
 .coach.hint .coach-title { color: #80deea; }

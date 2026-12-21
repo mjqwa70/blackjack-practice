@@ -48,12 +48,6 @@
   // 코치 모드: hint(선택하기 전에 정답을 보여줌) | mistakes(틀렸을 때만 알려줌, 기본값) | off(실전처럼)
   const COACH_MODES = ['mistakes', 'hint', 'off'];
   const COACH_LABELS = { mistakes: 'Coach: On', hint: 'Coach: Hints', off: 'Coach: Off' };
-  // Coach 버튼으로 모드를 바꿀 때 잠깐 보여주는 설명
-  const COACH_DESCRIPTIONS = {
-    mistakes: 'Play your way. If you make a wrong move, the coach tells you right after.',
-    hint: 'Before you move, the coach shows you the best move.',
-    off: 'The coach says nothing. Like a real casino.',
-  };
   if (saved.prefs) {
     if (COACH_MODES.includes(saved.prefs.coachMode)) prefs.coachMode = saved.prefs.coachMode;
     if (SPEEDS[saved.prefs.speed]) prefs.speed = saved.prefs.speed;
@@ -289,8 +283,7 @@
     if (mode !== 'hint') hideCoach();
     render();
   }
-  let coachInfoTimer = null;
-  // 상단 Coach 버튼: 누르면 On / Hints / Off 메뉴가 열리고, 고르면 설명이 잠깐 보였다 사라짐
+  // 상단 Coach 버튼: 누르면 On / Hints / Off 메뉴(설명 포함)가 열리고, 고르면 메뉴가 닫힘
   function openCoachMenu() {
     for (const b of el.coachOptions) b.classList.toggle('on', b.dataset.mode === prefs.coachMode);
     el.coachMenu.classList.remove('hidden');
@@ -306,11 +299,6 @@
   function chooseCoachMode(mode) {
     closeCoachMenu();
     setCoachMode(mode);
-    // Hints 모드에서 플레이 중이면 이미 정답 배너가 떠 있으니 그대로 둠
-    if (mode === 'hint' && (phase === 'player' || phase === 'insurance')) return;
-    showCoach('info', COACH_LABELS[mode], COACH_DESCRIPTIONS[mode]);
-    clearTimeout(coachInfoTimer);
-    coachInfoTimer = setTimeout(() => { if (el.coach.classList.contains('info')) hideCoach(); }, 3500);
   }
 
   // ---------- 진행 ----------
