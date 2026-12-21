@@ -218,6 +218,15 @@ const BJ = (() => {
     return code ? RULE_PROBLEMS[code] : null;
   }
 
+  // ---------- 첫 실행: 테이블 미니멈과 시작 자금 고르기 ----------
+  // 고른 값으로 새 규칙을 만듦. 최대 베팅은 미니멈의 20배보다 작아지지 않게 올려줌
+  // (예: 미니멈 $50이면 최대 $1,000). 값이 이상하면 { issue } (rulesIssue의 코드)
+  function tableSetup(minBet, bankroll, rules) {
+    const next = { ...rules, minBet, startingBankroll: bankroll, maxBet: Math.max(rules.maxBet, minBet * 20) };
+    const issue = rulesIssue(next);
+    return issue ? { issue } : { rules: next };
+  }
+
   // ---------- 베팅 검사 ----------
   // 베팅할 수 있으면 null, 아니면 { code, amount } (code: none | min | max | bankroll)
   function betIssue(bet, bankroll, rules) {
@@ -246,6 +255,6 @@ const BJ = (() => {
     handValue, isBlackjack, isPair, isBust, describeHand,
     makeHand, availableActions, maxInsurance, insurancePayout, surrenderRefund,
     dealerShouldHit, playDealer, dealerShouldPeek,
-    settle, betProblem, betIssue, rulesProblem, rulesIssue,
+    settle, betProblem, betIssue, rulesProblem, rulesIssue, tableSetup,
   };
 })();

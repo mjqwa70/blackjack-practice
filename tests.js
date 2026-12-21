@@ -567,6 +567,41 @@
     assertEqual(Stats.fromBackup(null), null);
   });
 
+  // ---------- 첫 실행 테이블 설정 (BJ.tableSetup) ----------
+  test('테이블 설정: 미니멈 $15, 자금 $300이면 기본 규칙 그대로 (최대 $500 유지)', () => {
+    const r = BJ.tableSetup(15, 300, BJ.DEFAULT_RULES);
+    assertEqual(r.issue, undefined);
+    assertEqual([r.rules.minBet, r.rules.maxBet, r.rules.startingBankroll], [15, 500, 300]);
+    assertEqual(r.rules.decks, 6, '다른 규칙은 그대로');
+  });
+  test('테이블 설정: 미니멈이 크면 최대 베팅을 20배로 올린다 ($50 → $1,000, $100 → $2,000)', () => {
+    assertEqual(BJ.tableSetup(50, 1000, BJ.DEFAULT_RULES).rules.maxBet, 1000);
+    assertEqual(BJ.tableSetup(100, 2000, BJ.DEFAULT_RULES).rules.maxBet, 2000);
+    assertEqual(BJ.tableSetup(5, 100, BJ.DEFAULT_RULES).rules.maxBet, 500, '작은 미니멈은 최대를 내리지 않음');
+  });
+  test('테이블 설정: 자금이 미니멈보다 적거나 값이 이상하면 issue를 돌려준다', () => {
+    assertEqual(BJ.tableSetup(25, 20, BJ.DEFAULT_RULES).issue, 'bankroll');
+    assertEqual(BJ.tableSetup(0, 300, BJ.DEFAULT_RULES).issue, 'minBet');
+    assertEqual(BJ.tableSetup(NaN, 300, BJ.DEFAULT_RULES).issue, 'minBet');
+  });
+  test('테이블 설정: 결과는 저장해도 되는 규칙이다 (rulesProblem 없음)', () => {
+    for (const [m, b] of [[5, 100], [10, 200], [15, 300], [25, 500], [50, 1000], [100, 2000]]) {
+      assertEqual(BJ.rulesProblem(BJ.tableSetup(m, b, BJ.DEFAULT_RULES).rules), null, `${m}/${b}`);
+    }
+  });
+  test('첫 실행 설정 글자(setup.*)가 영어·한국어에 다 있다', () => {
+    for (const key of ['setup.summary']) {
+      assertEqual(typeof I18N.STRINGS.en[key], 'string', 'en ' + key);
+      assertEqual(typeof I18N.STRINGS.ko[key], 'string', 'ko ' + key);
+    }
+    for (const key of ['setup.title', 'setup.sub', 'setup.min', 'setup.bankroll', 'setup.other', 'setup.start']) {
+      assertEqual(typeof I18N.STRINGS.ko[key], 'string', 'ko ' + key);
+    }
+    I18N.setLang('ko');
+    assertEqual(I18N.t('tour.1.text', { min: '$25' }).includes('최소 $25'), true, '투어 1번에 고른 미니멈이 들어감');
+    I18N.setLang('en');
+  });
+
   // ---------- 다국어 (i18n.js) ----------
   const EN = I18N.STRINGS.en, KO = I18N.STRINGS.ko;
 

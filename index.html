@@ -9,7 +9,7 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <div id="app">
@@ -232,6 +232,25 @@
   </div>
 
   <!-- 첫 실행 안내 (투어) -->
+  <!-- 첫 실행: 테이블 미니멈과 시작 자금 고르기 (나중에는 설정에서 바꿈) -->
+  <div class="tour hidden" id="setup-view">
+    <div class="tour-card setup-card">
+      <h2 data-i18n="setup.title">Set up your table</h2>
+      <p data-i18n="setup.sub">Pick the table minimum and how much money you bring. You can change both any time in Settings ⚙.</p>
+      <h3 data-i18n="setup.min">Table minimum</h3>
+      <div class="choices" id="setup-min-choices"></div>
+      <label class="setup-other"><span data-i18n="setup.other">Other amount</span>
+        <span class="money-input">$<input type="number" inputmode="numeric" min="1" step="1" id="setup-min-input"></span></label>
+      <h3 data-i18n="setup.bankroll">Money you bring (bankroll)</h3>
+      <div class="choices" id="setup-bank-choices"></div>
+      <label class="setup-other"><span data-i18n="setup.other">Other amount</span>
+        <span class="money-input">$<input type="number" inputmode="numeric" min="1" step="1" id="setup-bank-input"></span></label>
+      <p class="setup-summary" id="setup-summary"></p>
+      <div class="settings-note hidden" id="setup-note"></div>
+      <button class="btn primary wide" id="setup-start-btn" data-i18n="setup.start">Sit down</button>
+    </div>
+  </div>
+
   <div class="tour hidden" id="tour-view">
     <div class="tour-card">
       <div class="tour-step" id="tour-step">1 of 6</div>
@@ -355,7 +374,7 @@
       <button class="btn secondary" id="reset-bankroll-btn" data-i18n="set.resetBankroll">Reset Bankroll</button>
       <button class="btn secondary" id="default-rules-btn" data-i18n="set.defaultRules">Default Rules</button>
     </div>
-    <div class="version">Version 18</div>
+    <div class="version">Version 19</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -382,10 +401,10 @@
   </div>
 
 </div>
-  <script src="game.js?v=18"></script>
-  <script src="strategy.js?v=18"></script>
-  <script src="stats.js?v=18"></script>
-  <script src="i18n.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="game.js?v=19"></script>
+  <script src="strategy.js?v=19"></script>
+  <script src="stats.js?v=19"></script>
+  <script src="i18n.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

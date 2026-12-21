@@ -102,9 +102,11 @@ const I18N = (() => {
       'rule.maxBet': 'Maximum bet must be at least the minimum bet', 'rule.bankroll': 'Starting bankroll must cover the minimum bet',
       'rule.splits': 'Max splits must be 1 to 3',
 
+      'setup.summary': 'Table {min}–{max} · your {bankroll} is {hands} minimum bets',
+
       'tour.step': '{i} of {n}', 'tour.next': 'Next', 'tour.start': 'Start playing',
       'tour.1.title': 'Welcome to the table',
-      'tour.1.text': 'Practice blackjack under standard US casino rules: 6 decks, $15 minimum, dealer stands on soft 17. Tap chips to bet, tap Deal, then Hit, Stand, Double or Split.',
+      'tour.1.text': 'Practice blackjack under standard US casino rules: 6 decks, {min} minimum, dealer stands on soft 17. Tap chips to bet, tap Deal, then Hit, Stand, Double or Split.',
       'tour.2.title': 'Basic strategy chart',
       'tour.2.text': 'The full chart for the current rules. Open it during a hand and your exact situation is outlined.',
       'tour.3.title': 'Your record',
@@ -216,9 +218,11 @@ const I18N = (() => {
       'rule.maxBet': '최대 베팅은 최소 베팅 이상이어야 합니다', 'rule.bankroll': '시작 잔고는 최소 베팅 이상이어야 합니다',
       'rule.splits': '최대 스플릿은 1~3이어야 합니다',
 
+      'setup.summary': '테이블 {min}~{max} · 가져온 {bankroll}은 최소 베팅 {hands}번 분량',
+
       'tour.step': '{i} / {n}', 'tour.next': '다음', 'tour.start': '시작하기',
       'tour.1.title': '테이블에 오신 것을 환영합니다',
-      'tour.1.text': '미국 카지노의 일반적인 규칙으로 블랙잭을 연습합니다: 6덱, 최소 $15, 딜러는 소프트 17에서 스탠드. 칩을 눌러 베팅하고 딜을 누른 뒤 히트, 스탠드, 더블, 스플릿을 고르세요.',
+      'tour.1.text': '미국 카지노의 일반적인 규칙으로 블랙잭을 연습합니다: 6덱, 최소 {min}, 딜러는 소프트 17에서 스탠드. 칩을 눌러 베팅하고 딜을 누른 뒤 히트, 스탠드, 더블, 스플릿을 고르세요.',
       'tour.2.title': '기본 전략표',
       'tour.2.text': '지금 규칙에 맞는 전체 전략표입니다. 플레이 중에 열면 지금 내 상황 칸에 테두리가 표시됩니다.',
       'tour.3.title': '내 기록',
@@ -336,6 +340,11 @@ const I18N = (() => {
       'guide.tourAgain': '처음 안내 다시 보기',
 
       'tour.skip': '건너뛰기',
+
+      'setup.title': '테이블을 정하세요',
+      'setup.sub': '테이블 미니멈(최소 베팅)과 가져갈 돈을 고르세요. 둘 다 나중에 설정 ⚙에서 바꿀 수 있습니다.',
+      'setup.min': '테이블 미니멈', 'setup.bankroll': '가져갈 돈 (시작 자금)', 'setup.other': '직접 입력',
+      'setup.start': '자리에 앉기',
 
       'set.title': '설정', 'set.sub': '규칙 변경은 다음 판부터 적용됩니다',
       'set.language': '언어',

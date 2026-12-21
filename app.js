@@ -153,6 +153,9 @@
     statsBtn: $('stats-btn'), statsView: $('stats-view'), statsBody: $('stats-body'), statsCloseBtn: $('stats-close-btn'), statsResetBtn: $('stats-reset-btn'),
     statsExportBtn: $('stats-export-btn'), statsImportBtn: $('stats-import-btn'), statsBackup: $('stats-backup'), statsNote: $('stats-note'),
     guideBtn: $('guide-btn'), guideView: $('guide-view'), guideCloseBtn: $('guide-close-btn'), tourReplayBtn: $('tour-replay-btn'),
+    setupView: $('setup-view'), setupMinChoices: $('setup-min-choices'), setupBankChoices: $('setup-bank-choices'),
+    setupMinInput: $('setup-min-input'), setupBankInput: $('setup-bank-input'), setupSummary: $('setup-summary'),
+    setupNote: $('setup-note'), setupStartBtn: $('setup-start-btn'),
     tourView: $('tour-view'), tourStep: $('tour-step'), tourBadge: $('tour-badge'), tourTitle: $('tour-title'), tourText: $('tour-text'),
     tourDots: $('tour-dots'), tourSkipBtn: $('tour-skip-btn'), tourNextBtn: $('tour-next-btn'),
     settingsBtn: $('settings-btn'), settingsView: $('settings-view'), settingsCloseBtn: $('settings-close-btn'), settingsNote: $('settings-note'),
@@ -1199,6 +1202,63 @@
   function openGuide() { el.guideView.scrollTop = 0; el.guideView.classList.remove('hidden'); }
   function closeGuide() { el.guideView.classList.add('hidden'); }
 
+  // ---------- 첫 실행: 테이블 미니멈과 시작 자금 고르기 ----------
+  // 처음 열었을 때 투어보다 먼저 한 번 보여줌. 고른 값은 규칙(minBet, startingBankroll)에 저장되고
+  // 그 뒤로는 설정 화면에서 바꿈. 최대 베팅은 BJ.tableSetup이 미니멈에 맞춰 올려줌.
+  const SETUP_MINS = [5, 10, 15, 25, 50, 100];
+  const SETUP_BANKS = [100, 200, 300, 500, 1000, 2000];
+  const setup = { minBet: rules.minBet, bankroll: rules.startingBankroll };
+
+  function renderChoices(box, values, current, onPick) {
+    box.innerHTML = '';
+    for (const v of values) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice' + (v === current ? ' on' : '');
+      b.textContent = money(v);
+      b.addEventListener('click', () => onPick(v));
+      box.appendChild(b);
+    }
+  }
+  function renderSetup() {
+    renderChoices(el.setupMinChoices, SETUP_MINS, setup.minBet, (v) => { setup.minBet = v; renderSetup(); });
+    renderChoices(el.setupBankChoices, SETUP_BANKS, setup.bankroll, (v) => { setup.bankroll = v; renderSetup(); });
+    el.setupMinInput.value = setup.minBet;
+    el.setupBankInput.value = setup.bankroll;
+    const r = BJ.tableSetup(setup.minBet, setup.bankroll, rules);
+    el.setupNote.classList.toggle('hidden', !r.issue);
+    el.setupNote.textContent = r.issue ? t('rule.' + r.issue) : '';
+    el.setupSummary.textContent = r.rules
+      ? t('setup.summary', { min: money(r.rules.minBet), max: money(r.rules.maxBet), bankroll: money(r.rules.startingBankroll),
+          hands: Math.floor(r.rules.startingBankroll / r.rules.minBet) })
+      : '';
+    el.setupStartBtn.disabled = !!r.issue;
+  }
+  function openSetup() {
+    setup.minBet = rules.minBet;
+    setup.bankroll = rules.startingBankroll;
+    renderSetup();
+    el.setupView.classList.remove('hidden');
+  }
+  // 자리에 앉기: 규칙과 잔고를 고른 값으로 맞추고 투어로 넘어감
+  function finishSetup() {
+    const r = BJ.tableSetup(setup.minBet, setup.bankroll, rules);
+    if (r.issue) { renderSetup(); return; }
+    Object.assign(rules, r.rules);
+    saveRules();
+    bankroll = rules.startingBankroll;
+    bet = 0;
+    saveState();
+    el.setupView.classList.add('hidden');
+    render();
+    openTour();
+  }
+  function onSetupInput(input, key) {
+    const v = Number(input.value);
+    if (Number.isFinite(v) && v > 0) setup[key] = Math.floor(v);
+    renderSetup();
+  }
+
   // ---------- 첫 실행 안내 (투어) ----------
   // 처음 열었을 때 한 번 보여주고, ? 화면의 버튼으로 다시 볼 수 있음
   // 글자는 i18n.js의 tour.N.title / tour.N.text. badge는 그 버튼에 쓰인 글자 그대로
@@ -1217,7 +1277,7 @@
     el.tourStep.textContent = t('tour.step', { i: tourIndex + 1, n: TOUR_STEPS.length });
     el.tourBadge.textContent = step.badge || (step.button ? $(step.button).textContent : '');
     el.tourTitle.textContent = t(`tour.${tourIndex + 1}.title`);
-    el.tourText.textContent = t(`tour.${tourIndex + 1}.text`);
+    el.tourText.textContent = t(`tour.${tourIndex + 1}.text`, { min: money(rules.minBet) });
     el.tourDots.innerHTML = TOUR_STEPS.map((_, i) => `<span class="${i === tourIndex ? 'on' : ''}"></span>`).join('');
     el.tourNextBtn.textContent = t(tourIndex === TOUR_STEPS.length - 1 ? 'tour.start' : 'tour.next');
     el.tourSkipBtn.classList.toggle('hidden', tourIndex === TOUR_STEPS.length - 1);
@@ -1304,6 +1364,9 @@
   el.guideBtn.addEventListener('click', openGuide);
   el.guideCloseBtn.addEventListener('click', closeGuide);
   el.tourReplayBtn.addEventListener('click', openTour);
+  el.setupStartBtn.addEventListener('click', finishSetup);
+  el.setupMinInput.addEventListener('change', () => onSetupInput(el.setupMinInput, 'minBet'));
+  el.setupBankInput.addEventListener('change', () => onSetupInput(el.setupBankInput, 'bankroll'));
   el.tourNextBtn.addEventListener('click', tourNext);
   el.tourSkipBtn.addEventListener('click', closeTour);
   el.settingsBtn.addEventListener('click', openSettings);
@@ -1332,7 +1395,7 @@
 
   applyLanguage();
   render();
-  if (!prefs.tourSeen) openTour();   // 처음 열었을 때만
+  if (!prefs.tourSeen) openSetup();   // 처음 열었을 때만: 테이블 고르기 → 투어
 
   // ---------- 새 버전 확인 ----------
   // 아이폰 홈 화면 앱은 첫 화면 파일(index.html)을 오래 붙들고 있어서 새 버전이 늦게 보임.

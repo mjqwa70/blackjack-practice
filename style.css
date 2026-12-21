@@ -396,6 +396,31 @@ body {
 .tour-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
 .tour-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
 .tour-dots span.on { background: #ffd966; }
+/* 첫 실행: 테이블 미니멈 / 시작 자금 고르기 */
+.setup-card { max-height: calc(100vh - 32px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.setup-card h2 { margin-top: 0; }
+.setup-card h3 { font-size: 14px; margin: 12px 0 6px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.04em; }
+.setup-card p { margin-bottom: 6px; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.choice {
+  padding: 10px 4px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.choice.on { border-color: #ffd966; background: rgba(249, 168, 37, 0.25); color: #ffd966; }
+.setup-other { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; opacity: 0.9; }
+.setup-other input[type="number"] {
+  width: 90px; text-align: right; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.3); color: #fff; font-size: 15px;
+}
+.setup-summary { font-size: 13px; opacity: 0.8; margin: 12px 0 10px; line-height: 1.4; }
+.setup-card .settings-note { margin-bottom: 10px; }
+.btn.wide { width: 100%; }
 /* 설명 중인 실제 헤더 버튼을 빛나게 하고, 헤더는 어두운 막 위로 올림 */
 body.touring .topbar { position: relative; z-index: 26; pointer-events: none; }
 .topbar .btn.spotlight { outline: 3px solid #ffd966; outline-offset: 2px; box-shadow: 0 0 18px rgba(255, 217, 102, 0.9); }
