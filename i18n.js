@@ -59,7 +59,7 @@ const I18N = (() => {
       'sit.insurance': 'Insurance offer', 'sit.evenMoney': 'Even money offer',
 
       'hand.bust': '{total} Bust', 'hand.blackjack': 'Blackjack!', 'hand.soft': 'Soft {total}', 'hand.softPair': 'Soft {total} (A+{other})',
-      'hand.doubled': ' (doubled)',
+      'hand.doubled': ' (doubled)', 'hand.bustShort': 'Bust',
 
       'result.surrender': 'Surrender', 'result.evenMoney': 'Even Money', 'result.blackjack': 'Blackjack!',
       'result.win': 'Win', 'result.lose': 'Lose', 'result.push': 'Push',
@@ -109,7 +109,13 @@ const I18N = (() => {
       'tour.5.title': 'Real table guide',
       'tour.5.text': 'What this app cannot teach: buying in, hand signals, etiquette and the words you will hear from the dealer.',
       'tour.6.title': 'Settings',
-      'tour.6.text': 'Rules (decks, soft 17, splits, surrender), table limits, dealing speed, coach mode and language. Defaults match Cache Creek.',
+      'tour.6.text': 'Rules (decks, soft 17, splits, surrender), table limits, dealing speed, coach mode, language, and other players at the table. Defaults match Cache Creek.',
+
+      'seat.n': 'Seat {n}', 'seat.you': 'You',
+      'bot.playing': 'Seat {n} is playing…',
+      'bot.hit': 'Seat {n}: hit', 'bot.stand': 'Seat {n}: stand', 'bot.double': 'Seat {n}: double',
+      'bot.split': 'Seat {n}: split', 'bot.surrender': 'Seat {n}: surrender',
+      'bot.bust': 'Seat {n}: bust', 'bot.blackjack': 'Seat {n}: blackjack',
     },
 
     // ------------------------------------------------------------------
@@ -159,7 +165,7 @@ const I18N = (() => {
       'sit.insurance': '인슈어런스 제안', 'sit.evenMoney': '이븐 머니 제안',
 
       'hand.bust': '{total} 버스트', 'hand.blackjack': '블랙잭!', 'hand.soft': '소프트 {total}', 'hand.softPair': '소프트 {total} (A+{other})',
-      'hand.doubled': ' (더블)',
+      'hand.doubled': ' (더블)', 'hand.bustShort': '버스트',
 
       'result.surrender': '서렌더', 'result.evenMoney': '이븐 머니', 'result.blackjack': '블랙잭!',
       'result.win': '승', 'result.lose': '패', 'result.push': '푸시',
@@ -209,7 +215,13 @@ const I18N = (() => {
       'tour.5.title': '실제 테이블 안내',
       'tour.5.text': '이 앱으로 배울 수 없는 것들: 칩 사기, 손 신호, 테이블 예절, 딜러가 하는 말.',
       'tour.6.title': '설정',
-      'tour.6.text': '규칙(덱 수, 소프트 17, 스플릿, 서렌더), 테이블 한도, 카드 나누는 속도, 코치 모드, 언어. 기본값은 캐시 크릭과 같습니다.',
+      'tour.6.text': '규칙(덱 수, 소프트 17, 스플릿, 서렌더), 테이블 한도, 카드 나누는 속도, 코치 모드, 언어, 테이블의 다른 플레이어. 기본값은 캐시 크릭과 같습니다.',
+
+      'seat.n': '{n}번 자리', 'seat.you': '나',
+      'bot.playing': '{n}번 자리 플레이 중…',
+      'bot.hit': '{n}번 자리: 히트', 'bot.stand': '{n}번 자리: 스탠드', 'bot.double': '{n}번 자리: 더블',
+      'bot.split': '{n}번 자리: 스플릿', 'bot.surrender': '{n}번 자리: 서렌더',
+      'bot.bust': '{n}번 자리: 버스트', 'bot.blackjack': '{n}번 자리: 블랙잭',
 
       // ---- 기본 전략 설명 (strategy.js REASONS의 한국어) ----
       'reason.split.A': 'A 두 장을 12로 치면 약하지만, A로 시작하는 두 손은 강합니다. 에이스는 항상 스플릿.',
@@ -318,6 +330,12 @@ const I18N = (() => {
       'set.coachOn': '켬', 'set.coachHint': '힌트', 'set.coachOff': '끔',
       'set.speed': '카드 나누는 속도', 'set.slow': '느리게', 'set.normal': '보통', 'set.fast': '빠르게',
       'set.showTotals': '플레이 중 합계 보여주기<small>끄면 직접 더하는 연습이 됩니다</small>',
+      'set.players': '다른 플레이어',
+      'set.bots': '테이블의 봇<small>0 = 혼자 플레이</small>',
+      'set.bots0': '없음', 'set.bots1': '1명', 'set.bots2': '2명', 'set.bots3': '3명', 'set.bots4': '4명',
+      'set.seat': '내 자리', 'set.seatFirst': '첫 자리 (먼저 플레이)', 'set.seatMiddle': '가운데', 'set.seatLast': '마지막 자리 (가장 나중에)',
+      'set.botStyle': '봇의 플레이 방식<small>봇의 결과는 내 기록에 들어가지 않습니다</small>',
+      'set.botPerfect': '기본 전략 그대로', 'set.botMostly': '대체로 맞게 (가끔 실수)', 'set.botLoose': '엉성하게 (실수 많음)',
       'set.rules': '테이블 규칙',
       'set.decks': '슈의 덱 수', 'set.decks1': '1덱', 'set.decks2': '2덱', 'set.decks4': '4덱', 'set.decks6': '6덱', 'set.decks8': '8덱',
       'set.soft17': '딜러 소프트 17<small>캐시 크릭: 스탠드</small>', 'set.s17': '스탠드 (S17)', 'set.h17': '히트 (H17)',

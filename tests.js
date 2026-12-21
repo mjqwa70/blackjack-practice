@@ -639,6 +639,29 @@
     for (const k of keys) { assertEqual(typeof EN[k], 'string', k); assertEqual(typeof KO[k], 'string', k); }
   });
 
+  test('봇의 선택: 실수 확률 0이면 항상 기본 전략, 실수하면 흔한 반대 선택', () => {
+    const all = { hit: true, stand: true, double: true, split: true, surrender: false };
+    const never = () => 0.99, always = () => 0;
+    assertEqual(STRATEGY.botAction('hit', all, 12, 0, always), 'hit', '확률 0');
+    assertEqual(STRATEGY.botAction('hit', all, 12, 0.15, never), 'hit', '난수가 확률보다 크면 그대로');
+    assertEqual(STRATEGY.botAction('hit', all, 12, 0.15, always), 'stand');
+    assertEqual(STRATEGY.botAction('stand', all, 17, 0.15, always), 'hit');
+    assertEqual(STRATEGY.botAction('double', all, 11, 0.15, always), 'hit');
+    assertEqual(STRATEGY.botAction('split', all, 16, 0.15, always), 'hit', '8,8은 16 → 히트');
+    assertEqual(STRATEGY.botAction('split', all, 18, 0.15, always), 'stand', '9,9는 18 → 스탠드');
+    assertEqual(STRATEGY.botAction('surrender', all, 16, 0.15, always), 'hit');
+    // 대신 할 행동이 불가능하면 기본 전략대로
+    assertEqual(STRATEGY.botAction('hit', { hit: true, stand: false }, 12, 1, always), 'hit');
+  });
+
+  test('봇과 자리 안내 글자가 두 언어에 다 있다', () => {
+    const keys = [
+      ...['playing', 'hit', 'stand', 'double', 'split', 'surrender', 'bust', 'blackjack'].map((a) => 'bot.' + a),
+      'seat.n', 'seat.you',
+    ];
+    for (const k of keys) { assertEqual(typeof EN[k], 'string', k); assertEqual(typeof KO[k], 'string', k); }
+  });
+
   test('기기 언어가 없으면 영어', () => {
     // Node(터미널)에서는 navigator가 없음. 브라우저에서는 그 기기 언어가 en/ko 중 하나로 나옴
     assertEqual(I18N.LANGS.includes(I18N.detect()), true);

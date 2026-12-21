@@ -389,6 +389,17 @@ const STRATEGY = (() => {
     return { key, vars, notes, text };
   }
 
+  // 가상 플레이어(봇)의 선택. mistakeChance 확률로 "흔한 실수"를 함 (히트↔스탠드, 더블/스플릿 대신 히트 등)
+  // random은 0~1 난수를 주는 함수 (테스트에서 바꿔 끼울 수 있게)
+  function botAction(recommended, can, total, mistakeChance, random = Math.random) {
+    if (!(mistakeChance > 0) || random() >= mistakeChance) return recommended;
+    const alt = {
+      hit: 'stand', stand: 'hit', double: 'hit', surrender: 'hit',
+      split: total >= 17 ? 'stand' : 'hit',
+    }[recommended];
+    return alt && can[alt] ? alt : recommended;
+  }
+
   // 인슈어런스 / 이븐머니 안내: 기본 전략은 항상 거절
   function insuranceAdvice(playerHasBlackjack, rules) {
     if (playerHasBlackjack) {
@@ -423,5 +434,5 @@ const STRATEGY = (() => {
     return parts.join(' · ');
   }
 
-  return { UP, ACTION_NAMES, REASONS, chartFor, classify, lookupCode, resolve, recommend, explain, insuranceAdvice, displayCode, describeRules };
+  return { UP, ACTION_NAMES, REASONS, chartFor, classify, lookupCode, resolve, recommend, explain, botAction, insuranceAdvice, displayCode, describeRules };
 })();

@@ -154,6 +154,57 @@ body {
 .hands[data-count="4"] { gap: 4px; }
 .hands[data-count="3"] .total, .hands[data-count="4"] .total { font-size: 11px; white-space: nowrap; padding: 2px 6px; }
 
+/* 가상 플레이어(봇) 줄: 내 손 위에 작은 카드로 */
+.bots { display: flex; justify-content: center; align-items: flex-end; gap: 6px; width: 100%; }
+.seat-mini { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 3px; border-radius: 10px; border: 2px solid transparent; min-width: 0; }
+.seat-mini.active { border-color: #ffd966; background: rgba(255, 217, 102, 0.12); }
+.mini-label { font-size: 11px; opacity: 0.85; white-space: nowrap; }
+.seat-mini.me { justify-content: flex-end; min-height: 60px; }
+.seat-mini.me .mini-label { color: #ffd966; font-weight: 700; font-size: 12px; }
+.seat-mini.me .me-arrow { color: #ffd966; font-size: 14px; line-height: 1; }
+.seat-mini .hands { gap: 3px; min-height: 0; width: auto; }
+.seat-mini .hand { padding: 2px; gap: 2px; border-width: 1px; }
+.seat-mini .cards { min-height: 48px; padding: 0 2px; }
+.seat-mini .card { width: 34px; height: 48px; border-radius: 5px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); }
+.seat-mini .card .corner { font-size: 11px; top: 2px; left: 3px; line-height: 1.05; }
+.seat-mini .card .corner small { font-size: 9px; }
+.seat-mini .card .pip { display: none; }
+.seat-mini .cards .card + .card { margin-left: -18px; }
+.seat-mini .total { font-size: 10px; padding: 1px 5px; min-height: 15px; }
+.seat-mini .hand-info { font-size: 10px; gap: 3px; }
+.seat-mini .hand-result { font-size: 10px; min-height: 12px; white-space: nowrap; }
+.seat-mini .total, .seat-mini .hand-info { white-space: nowrap; }
+/* 봇이 3명 이상이면 더 작게, 베팅은 숨김 */
+.bots[data-count="3"], .bots[data-count="4"] { gap: 3px; }
+.bots[data-count="3"] .seat-mini, .bots[data-count="4"] .seat-mini { padding: 3px 1px; }
+.bots[data-count="3"] .card, .bots[data-count="4"] .card { width: 30px; height: 42px; }
+.bots[data-count="3"] .cards, .bots[data-count="4"] .cards { min-height: 42px; }
+.bots[data-count="3"] .cards .card + .card, .bots[data-count="4"] .cards .card + .card { margin-left: -17px; }
+.bots[data-count="3"] .hand-bet, .bots[data-count="4"] .hand-bet { display: none; }
+.bots[data-count="4"] .mini-label { font-size: 10px; }
+/* 봇이 있으면 딜러와 내 카드를 조금 줄여 세로 공간을 냄 */
+.table.has-bots .seat .card { width: 56px; height: 80px; }
+.table.has-bots .seat .card .corner { font-size: 15px; }
+.table.has-bots .seat .card .corner small { font-size: 12px; }
+.table.has-bots .seat .card .pip { font-size: 28px; }
+.table.has-bots .seat .cards .card + .card { margin-left: -20px; }
+.table.has-bots .seat .cards, .table.has-bots .hands, .table.has-bots .hands:empty { min-height: 80px; }
+.table.has-bots .message { margin: 2px 0; }
+@media (max-height: 700px) {
+  .table.has-bots .seat .card { width: 46px; height: 66px; }
+  .table.has-bots .seat .card .corner { font-size: 13px; }
+  .table.has-bots .seat .card .pip { font-size: 22px; }
+  .table.has-bots .seat .cards, .table.has-bots .hands, .table.has-bots .hands:empty { min-height: 66px; }
+  .table.has-bots .seat-mini .card { width: 28px; height: 40px; }
+  .table.has-bots .seat-mini .cards { min-height: 40px; }
+  /* 낮은 화면: 내 자리는 봇 줄의 "You ▼"로 보이니 아래 라벨은 숨기고 틈을 줄임 */
+  .table.has-bots .seat.player > .seat-label { display: none; }
+  .table.has-bots .seat { gap: 4px; }
+  .table.has-bots .hand-result:empty { min-height: 0; }
+  .table.has-bots .message { padding: 2px 12px; min-height: 22px; font-size: 15px; }
+  .table.has-bots .seat-mini { padding-top: 0; }
+}
+
 .message {
   text-align: center;
   font-size: 17px;

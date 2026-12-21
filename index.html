@@ -9,7 +9,7 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <div id="app">
@@ -43,6 +43,9 @@
     </section>
 
     <div class="message" id="message">Tap chips to place your bet</div>
+
+    <!-- 가상 플레이어(봇)들. 내 자리는 "You" 표시 -->
+    <div class="bots hidden" id="bots"></div>
 
     <section class="seat player">
       <div class="hands" id="player-hands"></div>
@@ -259,6 +262,28 @@
     <label class="setting"><span data-i18n="set.showTotals">Show hand totals while playing<small>Off = practice adding the cards yourself</small></span>
       <input type="checkbox" data-pref="showTotals"></label>
 
+    <h3 data-i18n="set.players">Other players</h3>
+    <label class="setting"><span data-i18n="set.bots">Bots at the table<small>0 = play alone</small></span>
+      <select data-pref="bots" data-type="number">
+        <option value="0" data-i18n="set.bots0">None</option>
+        <option value="1" data-i18n="set.bots1">1 bot</option>
+        <option value="2" data-i18n="set.bots2">2 bots</option>
+        <option value="3" data-i18n="set.bots3">3 bots</option>
+        <option value="4" data-i18n="set.bots4">4 bots</option>
+      </select></label>
+    <label class="setting"><span data-i18n="set.seat">My seat</span>
+      <select data-pref="seat">
+        <option value="first" data-i18n="set.seatFirst">First (plays first)</option>
+        <option value="middle" data-i18n="set.seatMiddle">Middle</option>
+        <option value="last" data-i18n="set.seatLast">Last (plays last)</option>
+      </select></label>
+    <label class="setting"><span data-i18n="set.botStyle">How the bots play<small>Bot results do not count in your stats</small></span>
+      <select data-pref="botStyle">
+        <option value="perfect" data-i18n="set.botPerfect">Perfect basic strategy</option>
+        <option value="mostly" data-i18n="set.botMostly">Mostly right (a few mistakes)</option>
+        <option value="loose" data-i18n="set.botLoose">Loose (many mistakes)</option>
+      </select></label>
+
     <h3 data-i18n="set.rules">Table rules</h3>
     <label class="setting"><span data-i18n="set.decks">Decks in the shoe</span>
       <select data-rule="decks" data-type="number">
@@ -305,7 +330,7 @@
       <button class="btn secondary" id="reset-bankroll-btn" data-i18n="set.resetBankroll">Reset Bankroll</button>
       <button class="btn secondary" id="default-rules-btn" data-i18n="set.defaultRules">Default Rules</button>
     </div>
-    <div class="version">Version 12</div>
+    <div class="version">Version 13</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -332,10 +357,10 @@
   </div>
 
 </div>
-  <script src="game.js?v=12"></script>
-  <script src="strategy.js?v=12"></script>
-  <script src="stats.js?v=12"></script>
-  <script src="i18n.js?v=12"></script>
-  <script src="app.js?v=12"></script>
+  <script src="game.js?v=13"></script>
+  <script src="strategy.js?v=13"></script>
+  <script src="stats.js?v=13"></script>
+  <script src="i18n.js?v=13"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
