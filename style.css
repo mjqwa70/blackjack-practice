@@ -365,11 +365,14 @@ body {
   z-index: 25;
   background: rgba(0, 0, 0, 0.72);
   display: flex;
-  align-items: center;
+  align-items: flex-start;   /* 카드가 화면보다 크면 위부터 보이고 막 전체가 스크롤됨 (가운데 정렬은 카드의 margin:auto) */
   justify-content: center;
-  padding: 16px;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .tour-card {
+  margin: auto;
   width: 100%;
   max-width: 340px;
   background: #0f4d31;
@@ -397,7 +400,6 @@ body {
 .tour-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
 .tour-dots span.on { background: #ffd966; }
 /* 첫 실행: 테이블 미니멈 / 시작 자금 고르기 */
-.setup-card { max-height: calc(100vh - 32px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .setup-card h2 { margin-top: 0; }
 .setup-card h3 { font-size: 14px; margin: 12px 0 6px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.04em; }
 .setup-card p { margin-bottom: 6px; }
