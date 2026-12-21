@@ -196,24 +196,47 @@ const BJ = (() => {
     return bet / 2;
   }
 
-  // 설정값이 말이 되는지 검사. 문제가 없으면 null, 있으면 영어 이유
-  function rulesProblem(rules) {
-    if (![1, 2, 4, 6, 8].includes(rules.decks)) return 'Decks must be 1, 2, 4, 6 or 8';
-    if (!(rules.minBet >= 1)) return 'Minimum bet must be at least $1';
-    if (!(rules.maxBet >= rules.minBet)) return 'Maximum bet must be at least the minimum bet';
-    if (!(rules.startingBankroll >= rules.minBet)) return 'Starting bankroll must cover the minimum bet';
-    if (!(rules.maxSplits >= 1 && rules.maxSplits <= 3)) return 'Max splits must be 1 to 3';
+  // 설정값이 말이 되는지 검사. 문제가 없으면 null, 있으면 문제 코드 (화면은 코드를 언어에 맞게 바꿔 보여줌)
+  function rulesIssue(rules) {
+    if (![1, 2, 4, 6, 8].includes(rules.decks)) return 'decks';
+    if (!(rules.minBet >= 1)) return 'minBet';
+    if (!(rules.maxBet >= rules.minBet)) return 'maxBet';
+    if (!(rules.startingBankroll >= rules.minBet)) return 'bankroll';
+    if (!(rules.maxSplits >= 1 && rules.maxSplits <= 3)) return 'splits';
     return null;
+  }
+  const RULE_PROBLEMS = {
+    decks: 'Decks must be 1, 2, 4, 6 or 8',
+    minBet: 'Minimum bet must be at least $1',
+    maxBet: 'Maximum bet must be at least the minimum bet',
+    bankroll: 'Starting bankroll must cover the minimum bet',
+    splits: 'Max splits must be 1 to 3',
+  };
+  // 같은 검사, 영어 문장으로
+  function rulesProblem(rules) {
+    const code = rulesIssue(rules);
+    return code ? RULE_PROBLEMS[code] : null;
   }
 
   // ---------- 베팅 검사 ----------
-  // 베팅할 수 있으면 null, 아니면 이유 문자열을 돌려줌
-  function betProblem(bet, bankroll, rules) {
-    if (bet <= 0) return 'Tap chips to place your bet';
-    if (bet < rules.minBet) return `Minimum bet is $${rules.minBet}`;
-    if (bet > rules.maxBet) return `Maximum bet is $${rules.maxBet}`;
-    if (bet > bankroll) return 'Not enough bankroll';
+  // 베팅할 수 있으면 null, 아니면 { code, amount } (code: none | min | max | bankroll)
+  function betIssue(bet, bankroll, rules) {
+    if (bet <= 0) return { code: 'none' };
+    if (bet < rules.minBet) return { code: 'min', amount: rules.minBet };
+    if (bet > rules.maxBet) return { code: 'max', amount: rules.maxBet };
+    if (bet > bankroll) return { code: 'bankroll' };
     return null;
+  }
+  // 같은 검사, 영어 문장으로
+  function betProblem(bet, bankroll, rules) {
+    const issue = betIssue(bet, bankroll, rules);
+    if (!issue) return null;
+    return {
+      none: 'Tap chips to place your bet',
+      min: `Minimum bet is $${issue.amount}`,
+      max: `Maximum bet is $${issue.amount}`,
+      bankroll: 'Not enough bankroll',
+    }[issue.code];
   }
 
   return {
@@ -223,6 +246,6 @@ const BJ = (() => {
     handValue, isBlackjack, isPair, isBust, describeHand,
     makeHand, availableActions, maxInsurance, insurancePayout, surrenderRefund,
     dealerShouldHit, playDealer, dealerShouldPeek,
-    settle, betProblem, rulesProblem,
+    settle, betProblem, betIssue, rulesProblem, rulesIssue,
   };
 })();

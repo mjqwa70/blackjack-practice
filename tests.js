@@ -567,6 +567,117 @@
     assertEqual(Stats.fromBackup(null), null);
   });
 
+  // ---------- 다국어 (i18n.js) ----------
+  const EN = I18N.STRINGS.en, KO = I18N.STRINGS.ko;
+
+  test('t()는 {변수}를 채우고, 없는 키는 영어 → 대체 글 → 키 순서로 찾는다', () => {
+    I18N.setLang('ko');
+    assertEqual(I18N.t('shoe.info', { decks: 6, n: 312 }), '6덱 슈 · 312장 남음');
+    assertEqual(I18N.t('없는키'), '없는키');
+    assertEqual(I18N.t('없는키', {}, '대체'), '대체');
+    assertEqual(I18N.t('reason.hit.low', { total: 9 }), '9은 버스트할 수 없습니다. 한 장 받으세요.');
+    I18N.setLang('en');
+    assertEqual(I18N.t('shoe.info', { decks: 6, n: 312 }), '6-deck shoe · 312 left');
+    assertEqual(I18N.t('reason.hit.low', { total: 9 }, STRATEGY.REASONS['hit.low']), "9 can't bust. Take a card.");
+    assertEqual(I18N.getLang(), 'en');
+    I18N.setLang('xx');
+    assertEqual(I18N.getLang(), 'en', '모르는 언어는 영어로');
+  });
+
+  test('영어에 있는 진행 중 글자는 모두 한국어에도 있다', () => {
+    const missing = Object.keys(EN).filter((k) => !(k in KO));
+    assertEqual(missing, []);
+  });
+
+  test('기본 전략 설명(REASONS)마다 한국어 번역이 있고, 영어 원문과 같은 변수를 쓴다', () => {
+    const vars = (text) => (text.match(/\{[a-z]+\}/g) || []).sort();
+    for (const [key, en] of Object.entries(STRATEGY.REASONS)) {
+      const ko = KO['reason.' + key];
+      assertEqual(typeof ko, 'string', key);
+      // 영어에 있는 변수는 한국어에도 다 있어야 함 (한국어가 안 쓰는 변수는 있어도 됨)
+      for (const v of vars(en)) assertEqual(ko.includes(v), true, `${key} ${v}`);
+    }
+  });
+
+  test('recommend()는 설명 키와 변수를 함께 준다', () => {
+    const r = STRATEGY.recommend(BJ.makeHand(hand('10', '6'), 15), c('6'), 1, 300, R);
+    assertEqual(r.reasonKey, 'stand.bustCard');
+    assertEqual(r.reasonVars, { total: 16, up: '6', action: 'Stand' });
+    assertEqual(r.reasonNotes, []);
+    assertEqual(r.reason, STRATEGY.REASONS['stand.bustCard'].replace('{up}', '6'));
+    // 세 장짜리 11은 더블이 안 되니 히트 + 덧붙임
+    const r2 = STRATEGY.recommend(BJ.makeHand(hand('3', '4', '4'), 15), c('6'), 1, 300, R);
+    assertEqual(r2.action, 'hit');
+    assertEqual(r2.reasonNotes, ['note.doubleFirstTwo']);
+    assertEqual(r2.reason.endsWith('(Double is only allowed on the first two cards.)'), true);
+  });
+
+  test('betIssue / rulesIssue 코드는 영어 문장과 짝이 맞는다', () => {
+    assertEqual(BJ.betIssue(0, 300, R), { code: 'none' });
+    assertEqual(BJ.betIssue(10, 300, R), { code: 'min', amount: 15 });
+    assertEqual(BJ.betIssue(600, 1000, R), { code: 'max', amount: 500 });
+    assertEqual(BJ.betIssue(100, 50, R), { code: 'bankroll' });
+    assertEqual(BJ.betIssue(15, 300, R), null);
+    for (const code of ['none', 'min', 'max', 'bankroll']) assertEqual(typeof KO['bet.' + code], 'string', code);
+    assertEqual(BJ.rulesIssue(R), null);
+    assertEqual(BJ.rulesIssue({ ...R, decks: 3 }), 'decks');
+    assertEqual(BJ.rulesIssue({ ...R, maxSplits: 0 }), 'splits');
+    for (const code of ['decks', 'minBet', 'maxBet', 'bankroll', 'splits']) {
+      assertEqual(typeof EN['rule.' + code], 'string', code);
+      assertEqual(typeof KO['rule.' + code], 'string', code);
+    }
+  });
+
+  test('자리표시자 없이 쓰는 키 묶음이 두 언어에 다 있다', () => {
+    const keys = [
+      ...['hit', 'stand', 'double', 'split', 'surrender', 'decline', 'take'].map((a) => 'action.' + a),
+      ...['H', 'S', 'Dh', 'Ds', 'P', 'Rh', 'Rs', 'Rp'].map((c) => 'legend.' + c),
+      ...['on', 'hint', 'off'].map((m) => 'coach.' + m),
+      ...['blackjack', 'win', 'lose', 'push', 'youWin', 'youLose', 'breakEven', 'surrender', 'evenMoney'].map((r) => 'result.' + r),
+      ...[1, 2, 3, 4, 5, 6].flatMap((i) => [`tour.${i}.title`, `tour.${i}.text`]),
+    ];
+    for (const k of keys) { assertEqual(typeof EN[k], 'string', k); assertEqual(typeof KO[k], 'string', k); }
+  });
+
+  test('기기 언어가 없으면 영어', () => {
+    // Node(터미널)에서는 navigator가 없음. 브라우저에서는 그 기기 언어가 en/ko 중 하나로 나옴
+    assertEqual(I18N.LANGS.includes(I18N.detect()), true);
+  });
+
+  // 파일 내용은 터미널 실행기(run_tests.js)만 넘겨줌. 브라우저에서는 이 묶음을 건너뜀
+  if (typeof __files !== 'undefined') {
+    test('index.html의 data-i18n 키마다 한국어 번역이 있다', () => {
+      const html = __files['index.html'];
+      const keys = [...html.matchAll(/data-i18n(?:-aria|-placeholder)?="([A-Za-z0-9.]+)"/g)].map((m) => m[1]);
+      assertEqual(keys.length > 100, true, '키 개수');
+      const missing = [...new Set(keys)].filter((k) => !(k in KO));
+      assertEqual(missing, []);
+    });
+    test('app.js가 쓰는 t(\'키\')는 영어와 한국어에 다 있다', () => {
+      const js = __files['app.js'];
+      // t('bet.' + code)처럼 뒤를 붙여 만드는 키는 위의 묶음 테스트에서 따로 확인
+      const keys = [...js.matchAll(/\bt\('([^']+)'/g)].map((m) => m[1]).filter((k) => !k.endsWith('.'));
+      assertEqual(keys.length > 60, true, '키 개수');
+      const missing = [...new Set(keys)].filter((k) => !(k in EN) || !(k in KO));
+      assertEqual(missing, []);
+      // tf('ins.…')는 영어 원문을 넘기므로 한국어만 있으면 됨
+      const tfKeys = [...js.matchAll(/\btf\('([^']+)'/g)].map((m) => m[1]);
+      assertEqual(tfKeys.filter((k) => !k.endsWith('.') && !(k in KO)), []);
+    });
+    test('한국어 고정 글자는 영어 원문과 같은 HTML 태그를 쓴다 (<b>, <strong>, <em>, <small>)', () => {
+      const html = __files['index.html'];
+      const tags = (text) => (text.match(/<\/?(b|strong|em|small)>/g) || []).sort();
+      let count = 0;
+      for (const m of html.matchAll(/<(\w+)[^>]*data-i18n="([A-Za-z0-9.]+)"[^>]*>([\s\S]*?)<\/\1>/g)) {
+        const key = m[2], en = m[3];
+        count += 1;
+        if (!(key in KO)) continue;
+        assertEqual(tags(KO[key]), tags(en), key);
+      }
+      assertEqual(count > 100, true, '검사한 요소 수');
+    });
+  }
+
   // ---------- 결과 표시 ----------
   const passed = results.filter((r) => r.ok).length;
   const failed = results.length - passed;

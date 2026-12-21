@@ -23,7 +23,7 @@
 
   // 연습 설정: 코치 모드, 진행 속도, 플레이 중 합계 표시
   const SPEEDS = { slow: 800, normal: 500, fast: 250 };
-  const prefs = { coachMode: 'mistakes', speed: 'normal', showTotals: false, tourSeen: false };
+  const prefs = { coachMode: 'mistakes', speed: 'normal', showTotals: false, tourSeen: false, lang: I18N.detect() };
   const dealDelay = () => SPEEDS[prefs.speed] || SPEEDS.normal;
 
   // ---------- 저장/불러오기 (브라우저에 저장) ----------
@@ -47,15 +47,69 @@
 
   // 코치 모드: hint(선택하기 전에 정답을 보여줌) | mistakes(틀렸을 때만 알려줌, 기본값) | off(실전처럼)
   const COACH_MODES = ['mistakes', 'hint', 'off'];
-  const COACH_LABELS = { mistakes: 'Coach: On', hint: 'Coach: Hints', off: 'Coach: Off' };
   if (saved.prefs) {
     if (COACH_MODES.includes(saved.prefs.coachMode)) prefs.coachMode = saved.prefs.coachMode;
     if (SPEEDS[saved.prefs.speed]) prefs.speed = saved.prefs.speed;
     if (typeof saved.prefs.showTotals === 'boolean') prefs.showTotals = saved.prefs.showTotals;
     if (saved.prefs.tourSeen === true) prefs.tourSeen = true;
+    if (I18N.LANGS.includes(saved.prefs.lang)) prefs.lang = saved.prefs.lang;
   } else if (COACH_MODES.includes(saved.coachMode)) {
     prefs.coachMode = saved.coachMode;   // 예전 저장 형식
   }
+
+  // ---------- 언어 ----------
+  const t = I18N.t, tf = I18N.tf;
+  const coachLabel = (mode) => t({ mistakes: 'coach.on', hint: 'coach.hint', off: 'coach.off' }[mode]);
+  const actionName = (a) => t('action.' + a, undefined, a);
+  const upName = (u) => (u === 'Ace' ? t('card.ace') : u);
+  // 'Hard 16 vs 10' 같은 영어 상황 문구(기록에 저장되는 형태)를 지금 언어로
+  function situationText(sit) {
+    let m;
+    if ((m = /^Hard (\d+) vs (\S+)$/.exec(sit))) return t('sit.hard', { total: m[1], up: upName(m[2]) });
+    if ((m = /^Soft (\d+) vs (\S+)$/.exec(sit))) return t('sit.soft', { total: m[1], up: upName(m[2]) });
+    if ((m = /^(\S+),\1 vs (\S+)$/.exec(sit))) return t('sit.pair', { rank: m[1], up: upName(m[2]) });
+    if (sit === 'Insurance offer') return t('sit.insurance');
+    if (sit === 'Even money offer') return t('sit.evenMoney');
+    return sit;
+  }
+  // 패 설명 ("17", "Soft 17 (A+6)", "25 Bust", "Blackjack!")을 지금 언어로
+  function handText(cards, fromSplit = false) {
+    if (cards.length === 0) return '';
+    const { total, soft } = BJ.handValue(cards);
+    if (total > 21) return t('hand.bust', { total });
+    if (BJ.isBlackjack(cards, fromSplit)) return t('hand.blackjack');
+    if (!soft) return String(total);
+    if (cards.length === 2) {
+      const other = cards.find((c) => c.rank !== 'A');
+      return t('hand.softPair', { total, other: other ? other.rank : 'A' });
+    }
+    return t('hand.soft', { total });
+  }
+  // 코치 설명: 영어면 strategy.js 원문, 아니면 i18n.js의 번역
+  function reasonText(rec) {
+    const vars = { ...rec.reasonVars, up: upName(rec.reasonVars.up), action: actionName(rec.action) };
+    const main = tf('reason.' + rec.reasonKey, vars, STRATEGY.REASONS[rec.reasonKey]);
+    const notes = rec.reasonNotes.map((n) => tf('reason.' + n, vars, STRATEGY.REASONS[n]));
+    return [main, ...notes].join(' ');
+  }
+  const insuranceText = (playerBJ) => tf(playerBJ ? 'ins.evenMoney' : 'ins.insurance', { decks: rules.decks }, STRATEGY.insuranceAdvice(playerBJ, rules));
+  // 전략표 제목용 규칙 한 줄
+  function rulesText() {
+    const parts = [
+      rules.decks === 1 ? t('rules.deck') : t('rules.decks', { n: rules.decks }),
+      t(rules.dealerHitsSoft17 ? 'rules.h17' : 'rules.s17'),
+      t(rules.doubleAfterSplit ? 'rules.das' : 'rules.noDas'),
+    ];
+    if (rules.surrender) parts.push(t('rules.surrender'));
+    return parts.join(' · ');
+  }
+  // 고정 글자를 지금 언어로 바꾸고 <html lang>과 제목도 맞춤
+  function applyLanguage() {
+    I18N.setLang(prefs.lang);
+    I18N.applyStatic();
+    document.title = t('app.title');
+  }
+  I18N.setLang(prefs.lang);
   let shoeNeedsReset = false;  // 덱 수를 바꾸면 다음 판에 새 슈
   let roundDecisions = [];     // 이번 판의 선택 기록 {situation, recommended, chosen, correct}
   let stats = loadStats();     // 누적 기록 (stats.js)
@@ -158,10 +212,10 @@
       const div = handElement(hand);
       renderCards(div.querySelector('.cards'), hand.cards, false);
       div.classList.toggle('active', (phase === 'player' || phase === 'busy') && i === active && hands.length > 1);
-      div.querySelector('.total').textContent = showTotals ? BJ.describeHand(hand.cards, hand.fromSplit) : '';
-      div.querySelector('.hand-bet').textContent = money(hand.bet) + (hand.doubled ? ' (doubled)' : '');
+      div.querySelector('.total').textContent = showTotals ? handText(hand.cards, hand.fromSplit) : '';
+      div.querySelector('.hand-bet').textContent = money(hand.bet) + (hand.doubled ? t('hand.doubled') : '');
       const res = div.querySelector('.hand-result');
-      res.textContent = hand.resultLabel || '';
+      res.textContent = hand.result ? handResultLabel(hand) : '';
       res.className = 'hand-result ' + (hand.result || '');
     });
   }
@@ -177,15 +231,15 @@
   function render() {
     el.bankroll.textContent = money(bankroll);
     el.bet.textContent = money(bet);
-    el.shoeInfo.textContent = `${rules.decks}-deck shoe · ${BJ.cardsRemaining(shoe)} left`;
+    el.shoeInfo.textContent = t('shoe.info', { decks: rules.decks, n: BJ.cardsRemaining(shoe) });
 
     renderCards(el.dealerCards, dealerCards, holeHidden);
 
     // 합계는 직접 더하는 연습이 되도록 플레이 중에는 숨기고, 판이 끝난 뒤에만 보여줌
     const showTotals = prefs.showTotals || phase === 'result';
     if (dealerCards.length === 0 || !showTotals) el.dealerTotal.textContent = '';
-    else if (holeHidden) el.dealerTotal.textContent = BJ.describeHand([dealerCards[0]]);
-    else el.dealerTotal.textContent = BJ.describeHand(dealerCards);
+    else if (holeHidden) el.dealerTotal.textContent = handText([dealerCards[0]]);
+    else el.dealerTotal.textContent = handText(dealerCards);
 
     renderHands(showTotals);
     el.betSpot.classList.toggle('hidden', phase !== 'betting');
@@ -195,15 +249,16 @@
     el.panelInsurance.classList.toggle('hidden', phase !== 'insurance');
     el.panelResult.classList.toggle('hidden', phase !== 'result');
 
-    el.coachBtn.textContent = COACH_LABELS[prefs.coachMode];
+    el.coachBtn.textContent = coachLabel(prefs.coachMode);
     // Hints 모드: 선택할 차례가 되면 기본 전략의 정답을 바로 보여줌 (행동하기 전에)
     if (prefs.coachMode === 'hint') {
       if (phase === 'player') showHint();
       else if (phase === 'insurance') showInsuranceHint();
     }
-    el.refillBtn.textContent = `Refill Bankroll (${money(rules.startingBankroll)})`;
+    el.refillBtn.textContent = t('bet.refill', { amount: money(rules.startingBankroll) });
 
     if (phase === 'betting') renderBetting();
+    if (phase === 'insurance') renderInsurance();
     if (phase === 'player' || phase === 'busy') renderActions();
   }
 
@@ -218,12 +273,22 @@
     }
     el.clearBtn.disabled = bet === 0;
     el.rebetBtn.disabled = broke || lastBet === 0 || lastBet > bankroll;
-    el.rebetBtn.textContent = lastBet ? `Rebet ${money(lastBet)}` : 'Rebet';
+    el.rebetBtn.textContent = lastBet ? t('bet.rebet', { amount: money(lastBet) }) : t('bet.rebetPlain');
 
-    const problem = BJ.betProblem(bet, bankroll, rules);
-    el.dealBtn.disabled = !!problem;
-    if (broke) setMessage(`Bankroll is below the table minimum (${money(rules.minBet)})`);
-    else setMessage(problem || `Betting ${money(bet)}. Tap Deal`);
+    const issue = BJ.betIssue(bet, bankroll, rules);
+    el.dealBtn.disabled = !!issue;
+    if (broke) setMessage(t('bet.broke', { min: money(rules.minBet) }));
+    else if (issue) setMessage(t('bet.' + issue.code, { amount: issue.amount == null ? '' : money(issue.amount) }));
+    else setMessage(t('bet.betting', { amount: money(bet) }));
+  }
+
+  // 인슈어런스 / 이븐머니 물음 (글자는 언어가 바뀌어도 맞게 다시 그림)
+  function renderInsurance() {
+    const playerBJ = BJ.isBlackjack(hands[0].cards);
+    el.insuranceTitle.textContent = t(playerBJ ? 'ins.titleEven' : 'ins.titleIns');
+    el.insuranceBtn.textContent = playerBJ ? t('ins.btnEven', { amount: money(hands[0].bet) }) : t('ins.btnIns', { amount: money(BJ.maxInsurance(hands[0].bet)) });
+    el.insuranceBtn.disabled = !playerBJ && bankroll < BJ.maxInsurance(hands[0].bet);
+    el.noInsuranceBtn.textContent = t(playerBJ ? 'ins.noEven' : 'ins.noIns');
   }
 
   // 지금 손에서 할 수 있는 행동만 버튼을 켬
@@ -262,19 +327,19 @@
     roundDecisions.push({ situation: rec.situation, recommended: rec.action, chosen, correct });
     if (prefs.coachMode === 'off') return;
     if (correct) hideCoach();
-    else showCoach('bad', `Basic strategy: ${STRATEGY.ACTION_NAMES[rec.action]} (${rec.situation})`, rec.reason);
+    else showCoach('bad', t('coach.badTitle', { action: actionName(rec.action), situation: situationText(rec.situation) }), reasonText(rec));
   }
 
   function showHint() {
     if (phase !== 'player') return;
     const rec = recommendNow();
-    showCoach('hint', `${STRATEGY.ACTION_NAMES[rec.action]} — ${rec.situation}`, rec.reason);
+    showCoach('hint', t('coach.hintTitle', { action: actionName(rec.action), situation: situationText(rec.situation) }), reasonText(rec));
   }
 
   function showInsuranceHint() {
     if (phase !== 'insurance') return;
     const playerBJ = BJ.isBlackjack(hands[0].cards);
-    showCoach('hint', playerBJ ? 'Decline even money' : 'Decline insurance', STRATEGY.insuranceAdvice(playerBJ, rules));
+    showCoach('hint', t(playerBJ ? 'ins.hintEven' : 'ins.hintIns'), insuranceText(playerBJ));
   }
 
   function setCoachMode(mode) {
@@ -315,7 +380,7 @@
     render();
 
     if (BJ.needsShuffle(shoe) || shoeNeedsReset) {
-      setMessage(shoeNeedsReset ? 'New shoe…' : 'Shuffling the shoe…');
+      setMessage(t(shoeNeedsReset ? 'msg.newShoe' : 'msg.shuffling'));
       shoe = BJ.createShoe(rules);
       shoeNeedsReset = false;
       await sleep(dealDelay() * 2);
@@ -334,7 +399,7 @@
     hideCoach();
     clearTable();
     render();
-    setMessage('Dealing…');
+    setMessage(t('msg.dealing'));
 
     // 실제 테이블 순서: 플레이어 → 딜러 → 플레이어 → 딜러(엎은 카드)
     await dealTo(hands[0].cards);
@@ -346,12 +411,8 @@
     if (dealerCards[0].rank === 'A') {
       phase = 'insurance';
       const playerBJ = BJ.isBlackjack(hands[0].cards);
-      el.insuranceTitle.textContent = playerBJ ? 'Dealer shows an Ace. Even money?' : 'Dealer shows an Ace. Insurance?';
-      el.insuranceBtn.textContent = playerBJ ? `Even Money (${money(hands[0].bet)})` : `Insurance (${money(BJ.maxInsurance(hands[0].bet))})`;
-      el.insuranceBtn.disabled = !playerBJ && bankroll < BJ.maxInsurance(hands[0].bet);
-      el.noInsuranceBtn.textContent = playerBJ ? 'No, Thanks' : 'No Insurance';
-      render();
-      setMessage(playerBJ ? 'You have blackjack. Take even money?' : 'Insurance pays 2 to 1');
+      render();   // 물음 글자는 renderInsurance()가 채움
+      setMessage(t(playerBJ ? 'ins.msgEven' : 'ins.msgIns'));
       return;   // 버튼을 누르면 afterInsurance()에서 이어짐
     }
     await afterInitialDeal();
@@ -364,19 +425,19 @@
     // 기본 전략은 인슈어런스/이븐머니를 항상 거절. 받았으면 코치가 알려줌
     roundDecisions.push({ situation: playerBJ ? 'Even money offer' : 'Insurance offer', recommended: 'decline', chosen: take ? 'take' : 'decline', correct: !take });
     if (take && prefs.coachMode !== 'off') {
-      showCoach('bad', playerBJ ? 'Basic strategy: decline even money' : 'Basic strategy: decline insurance', STRATEGY.insuranceAdvice(playerBJ, rules));
+      showCoach('bad', t(playerBJ ? 'ins.badEven' : 'ins.badIns'), insuranceText(playerBJ));
     } else if (prefs.coachMode === 'hint') {
       hideCoach();
     }
     if (take && playerBJ) {
       evenMoney = true;
-      setMessage('Even money taken');
+      setMessage(t('ins.taken'));
     } else if (take) {
       insuranceBet = BJ.maxInsurance(hands[0].bet);
       bankroll -= insuranceBet;
-      setMessage(`Insurance ${money(insuranceBet)} placed`);
+      setMessage(t('ins.placed', { amount: money(insuranceBet) }));
     } else {
-      setMessage(playerBJ ? 'Even money declined' : 'No insurance');
+      setMessage(t(playerBJ ? 'ins.declinedEven' : 'ins.declinedIns'));
     }
     render();
     await sleep(dealDelay());
@@ -387,20 +448,20 @@
     // 딜러가 A나 10을 보이면 블랙잭인지 먼저 확인
     let note = '';
     if (BJ.dealerShouldPeek(dealerCards[0])) {
-      setMessage('Dealer checks for blackjack…');
+      setMessage(t('msg.peek'));
       await sleep(dealDelay() * 1.5);
       if (BJ.isBlackjack(dealerCards)) {
-        setMessage('Dealer has blackjack!');
+        setMessage(t('msg.dealerBJ'));
         return finishRound();
       }
-      note = insuranceBet ? `No dealer blackjack. Insurance ${money(insuranceBet)} lost. ` : 'No dealer blackjack. ';
+      note = insuranceBet ? t('msg.noDealerBJIns', { amount: money(insuranceBet) }) : t('msg.noDealerBJ');
     }
 
     if (BJ.isBlackjack(hands[0].cards)) return finishRound();
 
     phase = 'player';
     render();
-    setMessage(note + 'Your move');   // 확인 결과를 보여주되, 버튼은 바로 켬
+    setMessage(note + t('msg.yourMove'));   // 확인 결과를 보여주되, 버튼은 바로 켬
   }
 
   function currentHand() { return hands[active]; }
@@ -413,14 +474,14 @@
     render();
     await dealTo(hand.cards, false);
     if (BJ.isBust(hand.cards)) {
-      setMessage('Bust!');
+      setMessage(t('msg.bust'));
       hand.done = true;
       await sleep(dealDelay());
       return nextHand();
     }
     phase = 'player';
     render();
-    setMessage(hands.length > 1 ? `Hand ${active + 1}: your move` : 'Your move');
+    setMessage(hands.length > 1 ? t('msg.handMove', { n: active + 1 }) : t('msg.yourMove'));
   }
 
   async function stand() {
@@ -441,11 +502,11 @@
     hand.bet *= 2;
     hand.doubled = true;
     render();
-    setMessage(`Double down. One card only`);
+    setMessage(t('msg.double'));
     await sleep(dealDelay());
     await dealTo(hand.cards);
     if (BJ.isBust(hand.cards)) {
-      setMessage('Bust!');
+      setMessage(t('msg.bust'));
       await sleep(dealDelay());
     }
     hand.done = true;
@@ -461,7 +522,7 @@
     hand.surrendered = true;
     hand.done = true;
     render();
-    setMessage(`Surrender. Half the bet (${money(BJ.surrenderRefund(hand.bet))}) comes back`);
+    setMessage(t('msg.surrender', { amount: money(BJ.surrenderRefund(hand.bet)) }));
     await sleep(dealDelay() * 1.5);
     await nextHand();
   }
@@ -478,7 +539,7 @@
     bankroll -= hand.bet;
     hands.splice(active + 1, 0, newHand);
     render();
-    setMessage(aces ? 'Split aces. One card each' : 'Split');
+    setMessage(t(aces ? 'msg.splitAces' : 'msg.split'));
     await sleep(dealDelay());
     await playHand(active);   // 현재 손부터 다시 진행 (두 번째 카드 받기)
   }
@@ -499,7 +560,7 @@
     }
     phase = 'player';
     render();
-    setMessage(hands.length > 1 ? `Hand ${index + 1}: your move` : 'Your move');
+    setMessage(hands.length > 1 ? t('msg.handMove', { n: index + 1 }) : t('msg.yourMove'));
   }
 
   async function nextHand() {
@@ -515,7 +576,7 @@
     render();
     const anyoneStanding = hands.some((h) => !BJ.isBust(h.cards) && !h.surrendered);
     if (anyoneStanding) {
-      setMessage("Dealer's turn");
+      setMessage(t('msg.dealerTurn'));
       await sleep(dealDelay() * 1.5);
       while (BJ.dealerShouldHit(dealerCards, rules)) await dealTo(dealerCards);
     } else {
@@ -542,16 +603,15 @@
         ({ result, payout } = BJ.settle(hand.cards, dealerCards, hand.bet, rules, hand.fromSplit));
       }
       hand.result = result;
-      hand.resultLabel = hand.surrendered ? 'Surrender' : resultTitle(result, evenMoney);
       totalPayout += payout;
       totalBet += hand.bet;
-      if (hands.length > 1) lines.push(`Hand ${i + 1}: ${hand.resultLabel} ${signed(payout - hand.bet)}`);
+      if (hands.length > 1) lines.push(t('result.handLine', { n: i + 1, label: handResultLabel(hand), amount: signed(payout - hand.bet) }));
     });
 
     if (insuranceBet) {
       const insPay = BJ.insurancePayout(insuranceBet, dealerBJ);
       totalPayout += insPay;
-      lines.push(`Insurance: ${dealerBJ ? 'wins' : 'loses'} ${signed(insPay - insuranceBet)}`);
+      lines.push(t('result.insLine', { outcome: t(dealerBJ ? 'result.insWins' : 'result.insLoses'), amount: signed(insPay - insuranceBet) }));
     }
 
     bankroll += totalPayout;
@@ -561,9 +621,8 @@
     // 코치 배너는 판이 끝나면 내리고, 이번 판의 실수는 결과 상자에 정리해서 보여줌
     hideCoach();
     if (prefs.coachMode !== 'off') {
-      const name = (a) => STRATEGY.ACTION_NAMES[a] || (a === 'decline' ? 'Decline' : a === 'take' ? 'Take' : a);
       for (const d of roundDecisions) {
-        if (!d.correct) lines.push(`<span class="coach-line">Coach: ${d.situation} → ${name(d.recommended)}, not ${name(d.chosen)}</span>`);
+        if (!d.correct) lines.push(`<span class="coach-line">${t('result.coachLine', { situation: situationText(d.situation), rec: actionName(d.recommended), chosen: actionName(d.chosen) })}</span>`);
       }
     }
 
@@ -579,23 +638,26 @@
     showResult(totalPayout - totalBet, lines);
   }
 
-  function resultTitle(result, isEvenMoney) {
-    if (isEvenMoney) return 'Even Money';
-    return { blackjack: 'Blackjack!', win: 'Win', lose: 'Lose', push: 'Push' }[result];
+  // 손 하나의 결과 글자 (손 아래와 결과 상자의 줄에 씀)
+  function handResultLabel(hand) {
+    if (hand.surrendered) return t('result.surrender');
+    if (evenMoney) return t('result.evenMoney');
+    return t({ blackjack: 'result.blackjack', win: 'result.win', lose: 'result.lose', push: 'result.push' }[hand.result]);
   }
 
   function showResult(net, lines) {
     let title, cls;
     if (hands.length === 1 && !insuranceBet) {
       const h = hands[0];
-      title = h.surrendered ? 'Surrender' : evenMoney ? 'Even Money' : { blackjack: 'Blackjack!', win: 'You Win', lose: 'You Lose', push: 'Push' }[h.result];
+      title = h.surrendered ? t('result.surrender') : evenMoney ? t('result.evenMoney')
+        : t({ blackjack: 'result.blackjack', win: 'result.youWin', lose: 'result.youLose', push: 'result.push' }[h.result]);
       cls = h.result;
     } else {
-      title = net > 0 ? 'You Win' : net < 0 ? 'You Lose' : 'Break Even';
+      title = t(net > 0 ? 'result.youWin' : net < 0 ? 'result.youLose' : 'result.breakEven');
       cls = net > 0 ? 'win' : net < 0 ? 'lose' : 'push';
     }
     el.resultTitle.textContent = title;
-    el.resultAmount.textContent = net === 0 ? (title === 'Push' ? 'Bet returned' : 'Net $0') : signed(net);
+    el.resultAmount.textContent = net === 0 ? t(cls === 'push' && hands.length === 1 && !insuranceBet ? 'result.betReturned' : 'result.net0') : signed(net);
     el.resultDetail.innerHTML = lines.map((l) => `<div>${l}</div>`).join('');
     el.resultDetail.classList.toggle('hidden', lines.length === 0);
     el.result.className = `result ${cls}`;
@@ -634,10 +696,7 @@
 
   // ---------- 기본 전략표 화면 ----------
   const CODE_CLASS = { H: 'h', S: 's', Dh: 'd', Ds: 'd', P: 'p', Rh: 'r', Rs: 'r', Rp: 'r' };
-  const CODE_LEGEND = {
-    H: 'Hit', S: 'Stand', Dh: 'Double, else hit', Ds: 'Double, else stand', P: 'Split',
-    Rh: 'Surrender, else hit', Rs: 'Surrender, else stand', Rp: 'Surrender, else split',
-  };
+  const LEGEND_CODES = ['H', 'S', 'Dh', 'Ds', 'P', 'Rh', 'Rs', 'Rp'];   // 설명은 t('legend.' + 기호)
 
   // 같은 내용이 이어지는 줄은 "4–8"처럼 한 줄로 합침
   function mergeRows(table, keys) {
@@ -674,7 +733,7 @@
 
   function openChart() {
     const chart = STRATEGY.chartFor(rules);
-    el.chartRules.textContent = STRATEGY.describeRules(rules);
+    el.chartRules.textContent = rulesText();
 
     // 지금 플레이 중이면 현재 상황의 칸을 표시
     let now = null;
@@ -686,14 +745,14 @@
     const nowIn = (section) => (now && now.section === section ? now : null);
 
     const range = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => String(lo + i));
-    const hard = chartTable('Hard totals', chart.hard, range(5, 21), (k) => k, nowIn('hard'), true);
-    const soft = chartTable('Soft totals (ace counted as 11)', chart.soft, range(13, 21), (k) => `A,${k - 11}`, nowIn('soft'), true);
-    const pairs = chartTable('Pairs', chart.pairs, [...range(2, 10), 'A'], (k) => `${k},${k}`, nowIn('pairs'));
+    const hard = chartTable(t('chart.hard'), chart.hard, range(5, 21), (k) => k, nowIn('hard'), true);
+    const soft = chartTable(t('chart.soft'), chart.soft, range(13, 21), (k) => `A,${k - 11}`, nowIn('soft'), true);
+    const pairs = chartTable(t('chart.pairs'), chart.pairs, [...range(2, 10), 'A'], (k) => `${k},${k}`, nowIn('pairs'));
     el.chartTables.innerHTML = hard.html + soft.html + pairs.html;
 
     const used = new Set([...hard.used, ...soft.used, ...pairs.used]);
-    el.chartLegend.innerHTML = Object.keys(CODE_LEGEND).filter((c) => used.has(c))
-      .map((c) => `<div><span class="key c-${CODE_CLASS[c]}">${c}</span>${CODE_LEGEND[c]}</div>`).join('');
+    el.chartLegend.innerHTML = LEGEND_CODES.filter((c) => used.has(c))
+      .map((c) => `<div><span class="key c-${CODE_CLASS[c]}">${c}</span>${t('legend.' + c)}</div>`).join('');
     el.chartView.classList.remove('hidden');
   }
   function closeChart() { el.chartView.classList.add('hidden'); }
@@ -710,26 +769,25 @@
     const netCls = s.net > 0 ? 'pos' : s.net < 0 ? 'neg' : '';
 
     let html = '<div class="stat-grid">';
-    html += statBox('Rounds played', { text: s.rounds }, s.hands !== s.rounds ? `${s.hands} hands (splits counted separately)` : '');
-    html += statBox('Net result', { text: s.net === 0 ? '$0' : signed(s.net), cls: netCls });
-    html += statBox('Won', { text: s.won, cls: s.won ? 'pos' : '' }, rate === null ? '' : `${rate}% of decided hands`);
-    html += statBox('Lost', { text: s.lost, cls: s.lost ? 'neg' : '' });
-    html += statBox('Pushed', { text: s.pushed });
-    html += statBox('Blackjacks', { text: s.blackjacks });
-    html += statBox('Basic strategy accuracy',
+    html += statBox(t('stats.rounds'), { text: s.rounds }, s.hands !== s.rounds ? t('stats.handsNote', { hands: s.hands }) : '');
+    html += statBox(t('stats.net'), { text: s.net === 0 ? '$0' : signed(s.net), cls: netCls });
+    html += statBox(t('stats.won'), { text: s.won, cls: s.won ? 'pos' : '' }, rate === null ? '' : t('stats.wonNote', { rate }));
+    html += statBox(t('stats.lost'), { text: s.lost, cls: s.lost ? 'neg' : '' });
+    html += statBox(t('stats.pushed'), { text: s.pushed });
+    html += statBox(t('stats.blackjacks'), { text: s.blackjacks });
+    html += statBox(t('stats.accuracy'),
       { text: acc === null ? '–' : `${acc}%`, cls: acc === null ? '' : acc >= 90 ? 'pos' : acc < 70 ? 'neg' : '' },
-      acc === null ? 'Play a few hands to see your accuracy' : `${s.correct} of ${s.decisions} decisions matched basic strategy`
+      acc === null ? t('stats.accEmpty') : t('stats.accNote', { correct: s.correct, decisions: s.decisions })
         + `<div class="bar"><div style="width:${acc}%"></div></div>`,
       'wide');
     html += '</div>';
 
-    html += '<h3>Most common mistakes</h3>';
+    html += `<h3>${t('stats.mistakes')}</h3>`;
     const top = Stats.topMistakes(s, 5);
-    if (top.length === 0) html += '<p class="empty-note">No mistakes recorded yet.</p>';
+    if (top.length === 0) html += `<p class="empty-note">${t('stats.noMistakes')}</p>`;
     else {
-      const name = (a) => STRATEGY.ACTION_NAMES[a] || (a === 'decline' ? 'Decline' : a === 'take' ? 'Take' : a);
       html += '<ul class="mistakes">' + top.map((m) =>
-        `<li><div>${m.situation}<small>Should: ${name(m.recommended)} · You usually: ${name(m.usual)}</small></div><span class="count">${m.count}×</span></li>`
+        `<li><div>${situationText(m.situation)}<small>${t('stats.mistakeLine', { rec: actionName(m.recommended), usual: actionName(m.usual) })}</small></div><span class="count">${m.count}×</span></li>`
       ).join('') + '</ul>';
     }
     el.statsBody.innerHTML = html;
@@ -755,23 +813,21 @@
       el.statsBackup.focus();
       el.statsBackup.select();
     }
-    statsNote(copied
-      ? `Backup copied (${stats.rounds} rounds). Paste it into Notes or a message to keep it.`
-      : 'Could not copy automatically. Select the text below and copy it.', copied);
+    statsNote(copied ? t('stats.copied', { rounds: stats.rounds }) : t('stats.copyFail'), copied);
   }
 
   // 기록 가져오기: 상자에 붙여 넣은 백업으로 현재 기록을 바꿈
   function importStats() {
     const text = el.statsBackup.value.trim();
-    if (!text) { statsNote('Paste a backup into the box first.'); return; }
+    if (!text) { statsNote(t('stats.pasteFirst')); return; }
     const restored = Stats.fromBackup(text);
-    if (!restored) { statsNote('That is not a valid backup. Copy the whole text, starting with { and ending with }.'); return; }
+    if (!restored) { statsNote(t('stats.invalid')); return; }
     const hasCurrent = stats.rounds > 0 || stats.decisions > 0;
-    if (hasCurrent && !confirm(`Replace your current stats (${stats.rounds} rounds) with this backup (${restored.rounds} rounds)?`)) return;
+    if (hasCurrent && !confirm(t('stats.confirmReplace', { current: stats.rounds, restored: restored.rounds }))) return;
     stats = restored;
     saveStats();
     openStats();
-    statsNote(`Restored: ${restored.rounds} rounds, ${restored.decisions} decisions.`, true);
+    statsNote(t('stats.restored', { rounds: restored.rounds, decisions: restored.decisions }), true);
   }
 
   // ---------- 설정 화면 ----------
@@ -801,22 +857,23 @@
     const value = readSetting(input);
     if (input.dataset.pref) {
       if (input.dataset.pref === 'coachMode') { setCoachMode(value); renderSettings(); }
+      else if (input.dataset.pref === 'lang') { prefs.lang = value; saveState(); changeLanguage(); }
       else { prefs[input.dataset.pref] = value; saveState(); render(); }
       settingsNote('');
       return;
     }
     const key = input.dataset.rule;
     const candidate = { ...rules, [key]: value };
-    const problem = BJ.rulesProblem(candidate);
-    if (problem) {
-      settingsNote(problem);
+    const issue = BJ.rulesIssue(candidate);
+    if (issue) {
+      settingsNote(t('rule.' + issue));
       renderSettings();   // 잘못된 값은 되돌림
       return;
     }
     if (key === 'decks' && value !== rules.decks) shoeNeedsReset = true;
     rules[key] = value;
     saveRules();
-    settingsNote(phase === 'betting' ? 'Saved' : 'Saved. Applies from the next hand', true);
+    settingsNote(t(phase === 'betting' ? 'set.saved' : 'set.savedNext'), true);
     render();
   }
 
@@ -824,6 +881,16 @@
     settingsNote('');
     renderSettings();
     el.settingsView.classList.remove('hidden');
+  }
+
+  // 언어를 바꾸면 고정 글자와 열려 있는 화면을 모두 다시 그림
+  function changeLanguage() {
+    applyLanguage();
+    render();
+    renderSettings();
+    if (!el.chartView.classList.contains('hidden')) openChart();
+    if (!el.statsView.classList.contains('hidden')) openStats();
+    if (!el.tourView.classList.contains('hidden')) renderTour();
   }
   function closeSettings() { el.settingsView.classList.add('hidden'); }
 
@@ -833,24 +900,25 @@
 
   // ---------- 첫 실행 안내 (투어) ----------
   // 처음 열었을 때 한 번 보여주고, ? 화면의 버튼으로 다시 볼 수 있음
+  // 글자는 i18n.js의 tour.N.title / tour.N.text. badge는 그 버튼에 쓰인 글자 그대로
   const TOUR_STEPS = [
-    { title: 'Welcome to the table', text: 'Practice blackjack the way it is played at Cache Creek: 6 decks, $15 minimum, dealer stands on soft 17. Tap chips to bet, tap Deal, then Hit, Stand, Double or Split.' },
-    { button: 'chart-btn', badge: 'Chart', title: 'Basic strategy chart', text: 'The full chart for the current rules. Open it during a hand and your exact situation is outlined.' },
-    { button: 'stats-btn', badge: 'Stats', title: 'Your record', text: 'Rounds, wins, net result, how often you match basic strategy, and the mistakes you make most. Copy a backup there so the record survives.' },
-    { button: 'coach-btn', badge: 'Coach: On', title: 'Coach', text: 'The coach knows the best move for every hand. On: tells you when you made a wrong move. Hints: shows the best move before you move. Off: says nothing. Tap the button to choose.' },
-    { button: 'guide-btn', badge: '?', title: 'Real table guide', text: 'What this app cannot teach: buying in, hand signals, etiquette and the words you will hear from the dealer.' },
-    { button: 'settings-btn', badge: '⚙', title: 'Settings', text: 'Rules (decks, soft 17, splits, surrender), table limits, dealing speed and coach mode. Defaults match Cache Creek.' },
+    {},
+    { button: 'chart-btn' },
+    { button: 'stats-btn' },
+    { button: 'coach-btn' },
+    { button: 'guide-btn', badge: '?' },
+    { button: 'settings-btn', badge: '⚙' },
   ];
   let tourIndex = 0;
 
   function renderTour() {
     const step = TOUR_STEPS[tourIndex];
-    el.tourStep.textContent = `${tourIndex + 1} of ${TOUR_STEPS.length}`;
-    el.tourBadge.textContent = step.badge || '';
-    el.tourTitle.textContent = step.title;
-    el.tourText.textContent = step.text;
+    el.tourStep.textContent = t('tour.step', { i: tourIndex + 1, n: TOUR_STEPS.length });
+    el.tourBadge.textContent = step.badge || (step.button ? $(step.button).textContent : '');
+    el.tourTitle.textContent = t(`tour.${tourIndex + 1}.title`);
+    el.tourText.textContent = t(`tour.${tourIndex + 1}.text`);
     el.tourDots.innerHTML = TOUR_STEPS.map((_, i) => `<span class="${i === tourIndex ? 'on' : ''}"></span>`).join('');
-    el.tourNextBtn.textContent = tourIndex === TOUR_STEPS.length - 1 ? 'Start playing' : 'Next';
+    el.tourNextBtn.textContent = t(tourIndex === TOUR_STEPS.length - 1 ? 'tour.start' : 'tour.next');
     el.tourSkipBtn.classList.toggle('hidden', tourIndex === TOUR_STEPS.length - 1);
     for (const s of TOUR_STEPS) if (s.button) $(s.button).classList.toggle('spotlight', s.button === step.button);
   }
@@ -875,12 +943,12 @@
   }
 
   function resetBankroll() {
-    if (phase !== 'betting') { settingsNote('Finish the current hand first'); return; }
+    if (phase !== 'betting') { settingsNote(t('set.finishHand')); return; }
     bankroll = rules.startingBankroll;
     bet = 0;
     saveState();
     render();
-    settingsNote(`Bankroll set to ${money(bankroll)}`, true);
+    settingsNote(t('set.bankrollSet', { amount: money(bankroll) }), true);
   }
 
   function restoreDefaultRules() {
@@ -890,10 +958,10 @@
     saveRules();
     renderSettings();
     render();
-    settingsNote('Default rules restored (Cache Creek 6-deck table)', true);
+    settingsNote(t('set.defaults'), true);
   }
   function resetStats() {
-    if (!confirm('Reset all stats? This cannot be undone.')) return;
+    if (!confirm(t('stats.resetConfirm'))) return;
     stats = Stats.empty();
     saveStats();
     openStats();
@@ -955,6 +1023,7 @@
     window.__rules = () => rules;
   }
 
+  applyLanguage();
   render();
   if (!prefs.tourSeen) openTour();   // 처음 열었을 때만
 

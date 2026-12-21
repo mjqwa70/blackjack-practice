@@ -9,36 +9,36 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <div id="app">
-  <!-- 상단: 잔고와 슈 정보 -->
+  <!-- 상단: 잔고와 슈 정보. 글자가 있는 요소에는 data-i18n="키"가 붙어 있고, i18n.js가 언어에 맞게 바꿉니다 -->
   <header class="topbar">
     <div class="status">
-      <div class="bankroll">Bankroll <strong id="bankroll">$300</strong></div>
+      <div class="bankroll"><span data-i18n="top.bankroll">Bankroll</span> <strong id="bankroll">$300</strong></div>
       <div class="shoe-info" id="shoe-info">6-deck shoe</div>
     </div>
     <div class="toolbar">
-      <button class="btn small secondary" id="chart-btn">Chart</button>
-      <button class="btn small secondary" id="stats-btn">Stats</button>
+      <button class="btn small secondary" id="chart-btn" data-i18n="top.chart">Chart</button>
+      <button class="btn small secondary" id="stats-btn" data-i18n="top.stats">Stats</button>
       <button class="btn small secondary" id="coach-btn">Coach: On</button>
-      <button class="btn small secondary" id="guide-btn" aria-label="Real table guide">?</button>
-      <button class="btn small secondary" id="settings-btn" aria-label="Settings">⚙</button>
+      <button class="btn small secondary" id="guide-btn" aria-label="Real table guide" data-i18n-aria="top.guideAria">?</button>
+      <button class="btn small secondary" id="settings-btn" aria-label="Settings" data-i18n-aria="top.settingsAria">⚙</button>
     </div>
     <div class="coach-menu hidden" id="coach-menu">
-      <div class="coach-menu-title">Coach</div>
-      <button class="coach-option" data-mode="mistakes"><b>On</b><span>Play your way. If you make a wrong move, the coach tells you right after.</span></button>
-      <button class="coach-option" data-mode="hint"><b>Hints</b><span>Before you move, the coach shows you the best move.</span></button>
-      <button class="coach-option" data-mode="off"><b>Off</b><span>The coach says nothing. Like a real casino.</span></button>
+      <div class="coach-menu-title" data-i18n="coachMenu.title">Coach</div>
+      <button class="coach-option" data-mode="mistakes"><b data-i18n="coachMenu.on">On</b><span data-i18n="coachMenu.onDesc">Play your way. If you make a wrong move, the coach tells you right after.</span></button>
+      <button class="coach-option" data-mode="hint"><b data-i18n="coachMenu.hint">Hints</b><span data-i18n="coachMenu.hintDesc">Before you move, the coach shows you the best move.</span></button>
+      <button class="coach-option" data-mode="off"><b data-i18n="coachMenu.off">Off</b><span data-i18n="coachMenu.offDesc">The coach says nothing. Like a real casino.</span></button>
     </div>
   </header>
-  <button class="update-bar hidden" id="update-btn">A new version is ready — tap to update</button>
+  <button class="update-bar hidden" id="update-btn" data-i18n="update.bar">A new version is ready — tap to update</button>
 
   <!-- 테이블 -->
   <main class="table">
     <section class="seat dealer">
-      <div class="seat-label">Dealer <span class="total" id="dealer-total"></span></div>
+      <div class="seat-label"><span data-i18n="table.dealer">Dealer</span> <span class="total" id="dealer-total"></span></div>
       <div class="cards" id="dealer-cards"></div>
     </section>
 
@@ -46,9 +46,9 @@
 
     <section class="seat player">
       <div class="hands" id="player-hands"></div>
-      <div class="seat-label">You</div>
+      <div class="seat-label" data-i18n="table.you">You</div>
       <div class="bet-spot" id="bet-spot">
-        <span class="bet-label">Bet</span>
+        <span class="bet-label" data-i18n="table.bet">Bet</span>
         <strong id="bet">$0</strong>
       </div>
     </section>
@@ -78,38 +78,38 @@
         <button class="chip chip-100" data-value="100">$100</button>
       </div>
       <div class="row">
-        <button class="btn secondary" id="clear-btn">Clear</button>
+        <button class="btn secondary" id="clear-btn" data-i18n="btn.clear">Clear</button>
         <button class="btn secondary" id="rebet-btn">Rebet</button>
       </div>
-      <button class="btn primary big" id="deal-btn">Deal</button>
+      <button class="btn primary big" id="deal-btn" data-i18n="btn.deal">Deal</button>
       <button class="btn warning big hidden" id="refill-btn">Refill Bankroll ($300)</button>
     </div>
 
     <!-- 플레이 단계 -->
     <div class="panel hidden" id="panel-play">
       <div class="row">
-        <button class="btn action big" id="hit-btn">Hit</button>
-        <button class="btn action big" id="stand-btn">Stand</button>
+        <button class="btn action big" id="hit-btn" data-i18n="btn.hit">Hit</button>
+        <button class="btn action big" id="stand-btn" data-i18n="btn.stand">Stand</button>
       </div>
       <div class="row">
-        <button class="btn action big" id="double-btn" disabled>Double</button>
-        <button class="btn action big" id="split-btn" disabled>Split</button>
+        <button class="btn action big" id="double-btn" disabled data-i18n="btn.double">Double</button>
+        <button class="btn action big" id="split-btn" disabled data-i18n="btn.split">Split</button>
       </div>
-      <button class="btn secondary hidden" id="surrender-btn" disabled>Surrender</button>
+      <button class="btn secondary hidden" id="surrender-btn" disabled data-i18n="btn.surrender">Surrender</button>
     </div>
 
     <!-- 인슈어런스 / 이븐머니 -->
     <div class="panel hidden" id="panel-insurance">
       <div class="panel-title" id="insurance-title">Dealer shows an Ace. Insurance?</div>
       <div class="row">
-        <button class="btn warning big" id="insurance-btn">Insurance</button>
-        <button class="btn action big" id="no-insurance-btn">No Insurance</button>
+        <button class="btn warning big" id="insurance-btn" data-i18n="btn.insurance">Insurance</button>
+        <button class="btn action big" id="no-insurance-btn" data-i18n="btn.noInsurance">No Insurance</button>
       </div>
     </div>
 
     <!-- 결과 단계 -->
     <div class="panel hidden" id="panel-result">
-      <button class="btn primary big" id="next-btn">Next Hand</button>
+      <button class="btn primary big" id="next-btn" data-i18n="btn.nextHand">Next Hand</button>
     </div>
   </footer>
 
@@ -117,90 +117,90 @@
   <div class="overlay hidden" id="chart-view">
     <div class="overlay-header">
       <div>
-        <h2>Basic Strategy</h2>
+        <h2 data-i18n="chart.title">Basic Strategy</h2>
         <div class="overlay-sub" id="chart-rules"></div>
       </div>
-      <button class="btn small secondary" id="chart-close-btn">Close</button>
+      <button class="btn small secondary" id="chart-close-btn" data-i18n="btn.close">Close</button>
     </div>
     <div id="chart-tables"></div>
     <div class="legend" id="chart-legend"></div>
-    <p class="overlay-note">Dealer's up card runs across the top; your hand runs down the side. Source: wizardofodds.com basic strategy for these rules.</p>
+    <p class="overlay-note" data-i18n="chart.note">Dealer's up card runs across the top; your hand runs down the side. Source: wizardofodds.com basic strategy for these rules.</p>
   </div>
 
   <!-- 실제 테이블 안내 -->
   <div class="overlay hidden" id="guide-view">
     <div class="overlay-header">
       <div>
-        <h2>At the Real Table</h2>
-        <div class="overlay-sub">What this app can't practice for you</div>
+        <h2 data-i18n="guide.title">At the Real Table</h2>
+        <div class="overlay-sub" data-i18n="guide.sub">What this app can't practice for you</div>
       </div>
-      <button class="btn small secondary" id="guide-close-btn">Close</button>
+      <button class="btn small secondary" id="guide-close-btn" data-i18n="btn.close">Close</button>
     </div>
 
-    <h3>Before you sit down</h3>
+    <h3 data-i18n="guide.before.h">Before you sit down</h3>
     <ul class="guide-list">
-      <li><strong>Read the placard.</strong> It shows the minimum and maximum bet and the blackjack payout. Look for <em>"Blackjack pays 3 to 2"</em>. Skip tables that pay 6 to 5.</li>
-      <li><strong>Check the soft 17 rule.</strong> The felt says either <em>"Dealer must stand on all 17s"</em> (S17) or <em>"Dealer must hit soft 17"</em> (H17). Then set it in ⚙ Settings so your practice matches.</li>
-      <li><strong>Buy in.</strong> Put your cash flat on the felt, outside the betting circle. Never hand it to the dealer. The dealer counts it in front of the camera and pushes you chips.</li>
-      <li><strong>Wait for the next hand.</strong> Place your bet in the circle before the dealer starts dealing. Once the first card is out, the bet is locked.</li>
+      <li data-i18n="guide.before.1"><strong>Read the placard.</strong> It shows the minimum and maximum bet and the blackjack payout. Look for <em>"Blackjack pays 3 to 2"</em>. Skip tables that pay 6 to 5.</li>
+      <li data-i18n="guide.before.2"><strong>Check the soft 17 rule.</strong> The felt says either <em>"Dealer must stand on all 17s"</em> (S17) or <em>"Dealer must hit soft 17"</em> (H17). Then set it in ⚙ Settings so your practice matches.</li>
+      <li data-i18n="guide.before.3"><strong>Buy in.</strong> Put your cash flat on the felt, outside the betting circle. Never hand it to the dealer. The dealer counts it in front of the camera and pushes you chips.</li>
+      <li data-i18n="guide.before.4"><strong>Wait for the next hand.</strong> Place your bet in the circle before the dealer starts dealing. Once the first card is out, the bet is locked.</li>
     </ul>
 
-    <h3>Hand signals</h3>
-    <p class="guide-intro">In a face-up shoe game you never touch the cards. The cameras must see your signal, so use your hand, not just your voice.</p>
+    <h3 data-i18n="guide.signals.h">Hand signals</h3>
+    <p class="guide-intro" data-i18n="guide.signals.intro">In a face-up shoe game you never touch the cards. The cameras must see your signal, so use your hand, not just your voice.</p>
     <div class="signals">
-      <div class="signal"><div class="signal-icon">👆</div><div><strong>Hit</strong><span>Tap the felt behind your cards with one finger.</span></div></div>
-      <div class="signal"><div class="signal-icon">✋</div><div><strong>Stand</strong><span>Wave your flat hand sideways over your cards, palm down.</span></div></div>
-      <div class="signal"><div class="signal-icon">☝️</div><div><strong>Double</strong><span>Place a matching stack of chips <em>next to</em> your bet, not on top of it, and hold up one finger.</span></div></div>
-      <div class="signal"><div class="signal-icon">✌️</div><div><strong>Split</strong><span>Place a matching stack next to your bet and make a V with two fingers.</span></div></div>
-      <div class="signal"><div class="signal-icon">🛡️</div><div><strong>Insurance</strong><span>When the dealer asks, slide up to half your bet onto the "Insurance pays 2 to 1" line. Basic strategy: don't.</span></div></div>
-      <div class="signal"><div class="signal-icon">🏳️</div><div><strong>Surrender</strong><span>Only where allowed. Say "surrender" and draw a short line behind your bet with your finger.</span></div></div>
+      <div class="signal"><div class="signal-icon">👆</div><div><strong data-i18n="guide.sig.1.t">Hit</strong><span data-i18n="guide.sig.1.d">Tap the felt behind your cards with one finger.</span></div></div>
+      <div class="signal"><div class="signal-icon">✋</div><div><strong data-i18n="guide.sig.2.t">Stand</strong><span data-i18n="guide.sig.2.d">Wave your flat hand sideways over your cards, palm down.</span></div></div>
+      <div class="signal"><div class="signal-icon">☝️</div><div><strong data-i18n="guide.sig.3.t">Double</strong><span data-i18n="guide.sig.3.d">Place a matching stack of chips <em>next to</em> your bet, not on top of it, and hold up one finger.</span></div></div>
+      <div class="signal"><div class="signal-icon">✌️</div><div><strong data-i18n="guide.sig.4.t">Split</strong><span data-i18n="guide.sig.4.d">Place a matching stack next to your bet and make a V with two fingers.</span></div></div>
+      <div class="signal"><div class="signal-icon">🛡️</div><div><strong data-i18n="guide.sig.5.t">Insurance</strong><span data-i18n="guide.sig.5.d">When the dealer asks, slide up to half your bet onto the "Insurance pays 2 to 1" line. Basic strategy: don't.</span></div></div>
+      <div class="signal"><div class="signal-icon">🏳️</div><div><strong data-i18n="guide.sig.6.t">Surrender</strong><span data-i18n="guide.sig.6.d">Only where allowed. Say "surrender" and draw a short line behind your bet with your finger.</span></div></div>
     </div>
 
-    <h3>Table etiquette</h3>
+    <h3 data-i18n="guide.etiq.h">Table etiquette</h3>
     <ul class="guide-list">
-      <li>Don't touch your chips in the betting circle after the first card is dealt.</li>
-      <li>Don't touch the cards in a face-up game. In a hand-held single or double deck game you may hold them with one hand only.</li>
-      <li>Let the dealer do the paying and the stacking. Pick up your winnings after the dealer has paid everyone.</li>
-      <li>Keep drinks, phones and bags off the felt. Most casinos don't allow phones at the table while a hand is in play.</li>
-      <li>Tipping ("a toke") is optional. Place a chip in front of your bet for the dealer, or say "This is for you."</li>
-      <li>When you leave, push your small chips forward and say "Color up, please." The dealer trades them for larger chips you cash out at the cage.</li>
+      <li data-i18n="guide.etiq.1">Don't touch your chips in the betting circle after the first card is dealt.</li>
+      <li data-i18n="guide.etiq.2">Don't touch the cards in a face-up game. In a hand-held single or double deck game you may hold them with one hand only.</li>
+      <li data-i18n="guide.etiq.3">Let the dealer do the paying and the stacking. Pick up your winnings after the dealer has paid everyone.</li>
+      <li data-i18n="guide.etiq.4">Keep drinks, phones and bags off the felt. Most casinos don't allow phones at the table while a hand is in play.</li>
+      <li data-i18n="guide.etiq.5">Tipping ("a toke") is optional. Place a chip in front of your bet for the dealer, or say "This is for you."</li>
+      <li data-i18n="guide.etiq.6">When you leave, push your small chips forward and say "Color up, please." The dealer trades them for larger chips you cash out at the cage.</li>
     </ul>
 
-    <h3>Useful phrases</h3>
+    <h3 data-i18n="guide.phrases.h">Useful phrases</h3>
     <dl class="glossary">
-      <dt>"What's the minimum here?"</dt><dd>Ask before sitting.</dd>
-      <dt>"Does the dealer hit or stand on soft 17?"</dt><dd>The one rule that changes your strategy chart.</dd>
-      <dt>"Change, please."</dt><dd>When you put cash down to buy chips.</dd>
-      <dt>"No thanks, I'll play it out."</dt><dd>Declining even money.</dd>
-      <dt>"Color up, please."</dt><dd>When you're leaving the table.</dd>
+      <dt data-i18n="guide.ph.1.q">"What's the minimum here?"</dt><dd data-i18n="guide.ph.1.a">Ask before sitting.</dd>
+      <dt data-i18n="guide.ph.2.q">"Does the dealer hit or stand on soft 17?"</dt><dd data-i18n="guide.ph.2.a">The one rule that changes your strategy chart.</dd>
+      <dt data-i18n="guide.ph.3.q">"Change, please."</dt><dd data-i18n="guide.ph.3.a">When you put cash down to buy chips.</dd>
+      <dt data-i18n="guide.ph.4.q">"No thanks, I'll play it out."</dt><dd data-i18n="guide.ph.4.a">Declining even money.</dd>
+      <dt data-i18n="guide.ph.5.q">"Color up, please."</dt><dd data-i18n="guide.ph.5.a">When you're leaving the table.</dd>
     </dl>
 
-    <h3>Glossary</h3>
+    <h3 data-i18n="guide.gloss.h">Glossary</h3>
     <dl class="glossary">
-      <dt>Bust</dt><dd>A hand over 21. It loses right away, even if the dealer busts later.</dd>
-      <dt>Push</dt><dd>A tie with the dealer. You get your bet back.</dd>
-      <dt>Soft hand</dt><dd>A hand with an ace counted as 11, e.g. A+6 = soft 17. It can't bust on the next card.</dd>
-      <dt>Hard hand</dt><dd>A hand with no ace, or an ace that must count as 1, e.g. 10+7 or A+6+10 = hard 17.</dd>
-      <dt>Blackjack / Natural</dt><dd>An ace and a ten-value card as your first two cards. Pays 3 to 2. A 21 made after splitting is not a blackjack.</dd>
-      <dt>Shoe</dt><dd>The box the dealer deals from. It holds several decks, usually six.</dd>
-      <dt>Cut card</dt><dd>A colored card placed in the shoe. When it comes out, the dealer finishes the round and shuffles.</dd>
-      <dt>Up card</dt><dd>The dealer's face-up card. Basic strategy is based on it.</dd>
-      <dt>Hole card</dt><dd>The dealer's face-down card. The dealer peeks at it when showing an ace or ten.</dd>
-      <dt>Even money</dt><dd>Taking 1 to 1 on your blackjack when the dealer shows an ace, instead of risking a push. Same thing as insurance.</dd>
-      <dt>Toke</dt><dd>A tip for the dealer.</dd>
-      <dt>Color up</dt><dd>Trading many small chips for a few larger ones before leaving.</dd>
-      <dt>Pit boss / Floor</dt><dd>The supervisor behind the dealers. Ask them about rules or disputes.</dd>
+      <dt data-i18n="guide.gl.1.t">Bust</dt><dd data-i18n="guide.gl.1.d">A hand over 21. It loses right away, even if the dealer busts later.</dd>
+      <dt data-i18n="guide.gl.2.t">Push</dt><dd data-i18n="guide.gl.2.d">A tie with the dealer. You get your bet back.</dd>
+      <dt data-i18n="guide.gl.3.t">Soft hand</dt><dd data-i18n="guide.gl.3.d">A hand with an ace counted as 11, e.g. A+6 = soft 17. It can't bust on the next card.</dd>
+      <dt data-i18n="guide.gl.4.t">Hard hand</dt><dd data-i18n="guide.gl.4.d">A hand with no ace, or an ace that must count as 1, e.g. 10+7 or A+6+10 = hard 17.</dd>
+      <dt data-i18n="guide.gl.5.t">Blackjack / Natural</dt><dd data-i18n="guide.gl.5.d">An ace and a ten-value card as your first two cards. Pays 3 to 2. A 21 made after splitting is not a blackjack.</dd>
+      <dt data-i18n="guide.gl.6.t">Shoe</dt><dd data-i18n="guide.gl.6.d">The box the dealer deals from. It holds several decks, usually six.</dd>
+      <dt data-i18n="guide.gl.7.t">Cut card</dt><dd data-i18n="guide.gl.7.d">A colored card placed in the shoe. When it comes out, the dealer finishes the round and shuffles.</dd>
+      <dt data-i18n="guide.gl.8.t">Up card</dt><dd data-i18n="guide.gl.8.d">The dealer's face-up card. Basic strategy is based on it.</dd>
+      <dt data-i18n="guide.gl.9.t">Hole card</dt><dd data-i18n="guide.gl.9.d">The dealer's face-down card. The dealer peeks at it when showing an ace or ten.</dd>
+      <dt data-i18n="guide.gl.10.t">Even money</dt><dd data-i18n="guide.gl.10.d">Taking 1 to 1 on your blackjack when the dealer shows an ace, instead of risking a push. Same thing as insurance.</dd>
+      <dt data-i18n="guide.gl.11.t">Toke</dt><dd data-i18n="guide.gl.11.d">A tip for the dealer.</dd>
+      <dt data-i18n="guide.gl.12.t">Color up</dt><dd data-i18n="guide.gl.12.d">Trading many small chips for a few larger ones before leaving.</dd>
+      <dt data-i18n="guide.gl.13.t">Pit boss / Floor</dt><dd data-i18n="guide.gl.13.d">The supervisor behind the dealers. Ask them about rules or disputes.</dd>
     </dl>
 
-    <h3>About this app: the coach</h3>
-    <p class="overlay-note">The coach knows the best move for every hand (basic strategy). It can help you in three ways:</p>
+    <h3 data-i18n="guide.coach.h">About this app: the coach</h3>
+    <p class="overlay-note" data-i18n="guide.coach.intro">The coach knows the best move for every hand (basic strategy). It can help you in three ways:</p>
     <div class="help-box" id="coach-help-guide">
-      <div class="help-row"><b>On</b> — Play your way. If you make a wrong move, the coach tells you right after.</div>
-      <div class="help-row"><b>Hints</b> — Before you move, the coach shows you the best move.</div>
-      <div class="help-row"><b>Off</b> — The coach says nothing. Like a real casino.</div>
-      <div class="help-row tip">Still learning? Use <b>Hints</b>. Want to test yourself? Use <b>On</b>. This is the same as the <b>Coach</b> button at the top.</div>
+      <div class="help-row" data-i18n="help.on"><b>On</b> — Play your way. If you make a wrong move, the coach tells you right after.</div>
+      <div class="help-row" data-i18n="help.hint"><b>Hints</b> — Before you move, the coach shows you the best move.</div>
+      <div class="help-row" data-i18n="help.off"><b>Off</b> — The coach says nothing. Like a real casino.</div>
+      <div class="help-row tip" data-i18n="help.tip">Still learning? Use <b>Hints</b>. Want to test yourself? Use <b>On</b>. This is the same as the <b>Coach</b> button at the top.</div>
     </div>
-    <button class="btn secondary" id="tour-replay-btn" style="margin-top: 10px">Show the quick tour again</button>
+    <button class="btn secondary" id="tour-replay-btn" style="margin-top: 10px" data-i18n="guide.tourAgain">Show the quick tour again</button>
   </div>
 
   <!-- 첫 실행 안내 (투어) -->
@@ -212,7 +212,7 @@
       <p id="tour-text"></p>
       <div class="tour-dots" id="tour-dots"></div>
       <div class="row">
-        <button class="btn secondary" id="tour-skip-btn">Skip</button>
+        <button class="btn secondary" id="tour-skip-btn" data-i18n="tour.skip">Skip</button>
         <button class="btn primary" id="tour-next-btn">Next</button>
       </div>
     </div>
@@ -222,113 +222,120 @@
   <div class="overlay hidden" id="settings-view">
     <div class="overlay-header">
       <div>
-        <h2>Settings</h2>
-        <div class="overlay-sub">Rule changes apply from the next hand</div>
+        <h2 data-i18n="set.title">Settings</h2>
+        <div class="overlay-sub" data-i18n="set.sub">Rule changes apply from the next hand</div>
       </div>
-      <button class="btn small secondary" id="settings-close-btn">Close</button>
+      <button class="btn small secondary" id="settings-close-btn" data-i18n="btn.close">Close</button>
     </div>
     <div class="settings-note hidden" id="settings-note"></div>
 
-    <h3>Practice</h3>
+    <label class="setting"><span data-i18n="set.language">Language</span>
+      <select data-pref="lang">
+        <option value="en">English</option>
+        <option value="ko">한국어</option>
+      </select></label>
+
+    <h3 data-i18n="set.practice">Practice</h3>
     <div class="setting stack">
-      <label class="setting-row"><span>Coach</span>
+      <label class="setting-row"><span data-i18n="set.coach">Coach</span>
         <select data-pref="coachMode">
-          <option value="mistakes">On</option>
-          <option value="hint">Hints</option>
-          <option value="off">Off</option>
+          <option value="mistakes" data-i18n="set.coachOn">On</option>
+          <option value="hint" data-i18n="set.coachHint">Hints</option>
+          <option value="off" data-i18n="set.coachOff">Off</option>
         </select></label>
       <div class="help-box inset" id="coach-help">
-        <div class="help-row" data-mode="mistakes"><b>On</b> — Play your way. If you make a wrong move, the coach tells you right after.</div>
-        <div class="help-row" data-mode="hint"><b>Hints</b> — Before you move, the coach shows you the best move.</div>
-        <div class="help-row" data-mode="off"><b>Off</b> — The coach says nothing. Like a real casino.</div>
-        <div class="help-row tip">Still learning? Use <b>Hints</b>. Want to test yourself? Use <b>On</b>. This is the same as the <b>Coach</b> button at the top.</div>
+        <div class="help-row" data-mode="mistakes" data-i18n="help.on"><b>On</b> — Play your way. If you make a wrong move, the coach tells you right after.</div>
+        <div class="help-row" data-mode="hint" data-i18n="help.hint"><b>Hints</b> — Before you move, the coach shows you the best move.</div>
+        <div class="help-row" data-mode="off" data-i18n="help.off"><b>Off</b> — The coach says nothing. Like a real casino.</div>
+        <div class="help-row tip" data-i18n="help.tip">Still learning? Use <b>Hints</b>. Want to test yourself? Use <b>On</b>. This is the same as the <b>Coach</b> button at the top.</div>
       </div>
     </div>
-    <label class="setting"><span>Dealing speed</span>
+    <label class="setting"><span data-i18n="set.speed">Dealing speed</span>
       <select data-pref="speed">
-        <option value="slow">Slow</option>
-        <option value="normal">Normal</option>
-        <option value="fast">Fast</option>
+        <option value="slow" data-i18n="set.slow">Slow</option>
+        <option value="normal" data-i18n="set.normal">Normal</option>
+        <option value="fast" data-i18n="set.fast">Fast</option>
       </select></label>
-    <label class="setting"><span>Show hand totals while playing<small>Off = practice adding the cards yourself</small></span>
+    <label class="setting"><span data-i18n="set.showTotals">Show hand totals while playing<small>Off = practice adding the cards yourself</small></span>
       <input type="checkbox" data-pref="showTotals"></label>
 
-    <h3>Table rules</h3>
-    <label class="setting"><span>Decks in the shoe</span>
+    <h3 data-i18n="set.rules">Table rules</h3>
+    <label class="setting"><span data-i18n="set.decks">Decks in the shoe</span>
       <select data-rule="decks" data-type="number">
-        <option value="1">1 deck</option>
-        <option value="2">2 decks</option>
-        <option value="4">4 decks</option>
-        <option value="6">6 decks</option>
-        <option value="8">8 decks</option>
+        <option value="1" data-i18n="set.decks1">1 deck</option>
+        <option value="2" data-i18n="set.decks2">2 decks</option>
+        <option value="4" data-i18n="set.decks4">4 decks</option>
+        <option value="6" data-i18n="set.decks6">6 decks</option>
+        <option value="8" data-i18n="set.decks8">8 decks</option>
       </select></label>
-    <label class="setting"><span>Dealer on soft 17<small>Cache Creek: stands</small></span>
+    <label class="setting"><span data-i18n="set.soft17">Dealer on soft 17<small>Cache Creek: stands</small></span>
       <select data-rule="dealerHitsSoft17" data-type="boolean">
-        <option value="false">Stands (S17)</option>
-        <option value="true">Hits (H17)</option>
+        <option value="false" data-i18n="set.s17">Stands (S17)</option>
+        <option value="true" data-i18n="set.h17">Hits (H17)</option>
       </select></label>
-    <label class="setting"><span>Blackjack pays<small>Avoid 6:5 tables</small></span>
+    <label class="setting"><span data-i18n="set.payout">Blackjack pays<small>Avoid 6:5 tables</small></span>
       <select data-rule="blackjackPayout" data-type="number">
-        <option value="1.5">3 to 2</option>
-        <option value="1.2">6 to 5</option>
+        <option value="1.5" data-i18n="set.pay32">3 to 2</option>
+        <option value="1.2" data-i18n="set.pay65">6 to 5</option>
       </select></label>
-    <label class="setting"><span>Double after split</span>
+    <label class="setting"><span data-i18n="set.das">Double after split</span>
       <input type="checkbox" data-rule="doubleAfterSplit"></label>
-    <label class="setting"><span>Max splits<small>3 splits = up to 4 hands</small></span>
+    <label class="setting"><span data-i18n="set.maxSplits">Max splits<small>3 splits = up to 4 hands</small></span>
       <select data-rule="maxSplits" data-type="number">
-        <option value="1">1 (2 hands)</option>
-        <option value="2">2 (3 hands)</option>
-        <option value="3">3 (4 hands)</option>
+        <option value="1" data-i18n="set.splits1">1 (2 hands)</option>
+        <option value="2" data-i18n="set.splits2">2 (3 hands)</option>
+        <option value="3" data-i18n="set.splits3">3 (4 hands)</option>
       </select></label>
-    <label class="setting"><span>Split aces get one card only</span>
+    <label class="setting"><span data-i18n="set.splitAcesOne">Split aces get one card only</span>
       <input type="checkbox" data-rule="splitAcesOneCard"></label>
-    <label class="setting"><span>Resplit aces</span>
+    <label class="setting"><span data-i18n="set.resplitAces">Resplit aces</span>
       <input type="checkbox" data-rule="resplitAces"></label>
-    <label class="setting"><span>Late surrender<small>Give up half the bet on your first two cards</small></span>
+    <label class="setting"><span data-i18n="set.surrender">Late surrender<small>Give up half the bet on your first two cards</small></span>
       <input type="checkbox" data-rule="surrender"></label>
 
-    <h3>Money</h3>
-    <label class="setting"><span>Table minimum</span>
+    <h3 data-i18n="set.money">Money</h3>
+    <label class="setting"><span data-i18n="set.minBet">Table minimum</span>
       <span class="money-input">$<input type="number" inputmode="numeric" min="1" step="1" data-rule="minBet" data-type="number"></span></label>
-    <label class="setting"><span>Table maximum</span>
+    <label class="setting"><span data-i18n="set.maxBet">Table maximum</span>
       <span class="money-input">$<input type="number" inputmode="numeric" min="1" step="1" data-rule="maxBet" data-type="number"></span></label>
-    <label class="setting"><span>Starting bankroll<small>Used by the Refill button</small></span>
+    <label class="setting"><span data-i18n="set.startBankroll">Starting bankroll<small>Used by the Refill button</small></span>
       <span class="money-input">$<input type="number" inputmode="numeric" min="1" step="1" data-rule="startingBankroll" data-type="number"></span></label>
 
     <div class="row" style="margin-top: 16px">
-      <button class="btn secondary" id="reset-bankroll-btn">Reset Bankroll</button>
-      <button class="btn secondary" id="default-rules-btn">Default Rules</button>
+      <button class="btn secondary" id="reset-bankroll-btn" data-i18n="set.resetBankroll">Reset Bankroll</button>
+      <button class="btn secondary" id="default-rules-btn" data-i18n="set.defaultRules">Default Rules</button>
     </div>
-    <div class="version">Version 11</div>
+    <div class="version">Version 12</div>
   </div>
 
   <!-- 기록과 통계 -->
   <div class="overlay hidden" id="stats-view">
     <div class="overlay-header">
       <div>
-        <h2>Stats</h2>
-        <div class="overlay-sub">Saved on this device</div>
+        <h2 data-i18n="stats.title">Stats</h2>
+        <div class="overlay-sub" data-i18n="stats.sub">Saved on this device</div>
       </div>
-      <button class="btn small secondary" id="stats-close-btn">Close</button>
+      <button class="btn small secondary" id="stats-close-btn" data-i18n="btn.close">Close</button>
     </div>
     <div id="stats-body"></div>
 
-    <h3>Backup</h3>
-    <p class="overlay-note">Stats are saved only on this device and in this browser. Copy a backup and keep it in Notes or a message. To restore (on another phone, or after the stats disappear), paste the backup below and tap Restore.</p>
+    <h3 data-i18n="stats.backup">Backup</h3>
+    <p class="overlay-note" data-i18n="stats.backupNote">Stats are saved only on this device and in this browser. Copy a backup and keep it in Notes or a message. To restore (on another phone, or after the stats disappear), paste the backup below and tap Restore.</p>
     <div class="row" style="margin-top: 8px">
-      <button class="btn secondary" id="stats-export-btn">Copy Backup</button>
-      <button class="btn secondary" id="stats-import-btn">Restore</button>
+      <button class="btn secondary" id="stats-export-btn" data-i18n="stats.copy">Copy Backup</button>
+      <button class="btn secondary" id="stats-import-btn" data-i18n="stats.restore">Restore</button>
     </div>
-    <textarea id="stats-backup" class="backup-box" rows="4" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Your backup text appears here when you tap Copy Backup. To restore, paste a backup here and tap Restore."></textarea>
+    <textarea id="stats-backup" class="backup-box" rows="4" spellcheck="false" autocapitalize="off" autocorrect="off" data-i18n-placeholder="stats.placeholder" placeholder="Your backup text appears here when you tap Copy Backup. To restore, paste a backup here and tap Restore."></textarea>
     <div id="stats-note" class="settings-note hidden"></div>
 
-    <button class="btn warning" id="stats-reset-btn" style="margin-top: 16px">Reset Stats</button>
+    <button class="btn warning" id="stats-reset-btn" style="margin-top: 16px" data-i18n="stats.reset">Reset Stats</button>
   </div>
 
 </div>
-  <script src="game.js?v=11"></script>
-  <script src="strategy.js?v=11"></script>
-  <script src="stats.js?v=11"></script>
-  <script src="app.js?v=11"></script>
+  <script src="game.js?v=12"></script>
+  <script src="strategy.js?v=12"></script>
+  <script src="stats.js?v=12"></script>
+  <script src="i18n.js?v=12"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>

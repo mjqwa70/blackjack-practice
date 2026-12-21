@@ -284,77 +284,109 @@ const STRATEGY = (() => {
     let action = resolve(code, can, rules, fallback);
     if (!can[action]) action = can.stand ? 'stand' : 'hit';   // 할 수 없는 행동은 권하지 않음 (예: 에이스 스플릿 후 한 장)
     const up = upCard.rank === 'A' ? 'Ace' : String(BJ.cardValue(upCard));
+    const why = explain(action, code, info, up, can, hand);
     return {
       action, code,
       situation: `${info.label} vs ${up}`,
-      reason: explain(action, code, info, up, can, hand),
+      reason: why.text,                 // 영어 설명 한 문장 (덧붙임 포함)
+      reasonKey: why.key, reasonVars: why.vars, reasonNotes: why.notes,   // 번역용
     };
   }
 
   const ACTION_NAMES = { hit: 'Hit', stand: 'Stand', double: 'Double', split: 'Split', surrender: 'Surrender' };
 
-  // 왜 그 행동이 맞는지 짧게 설명 (영어, 테이블 용어 그대로)
+  // 왜 그 행동이 맞는지 설명하는 영어 문장들. {total}, {up}, {action} 자리에 값이 들어감.
+  // 한국어 번역은 i18n.js에 'reason.키'로 있음 (키 이름을 바꾸면 거기도 같이 바꿀 것)
+  const REASONS = {
+    'split.A': 'Two aces as 12 is weak, but two hands that start with an ace are strong. Always split aces.',
+    'split.8': '16 is the worst total in blackjack. Two hands starting with 8 are much better. Always split 8s.',
+    'split.9': "Two 9s make two strong hands against the dealer's {up}, better than standing on 18.",
+    'split.4': 'Split 4s only against a 5 or 6 when you can double after splitting.',
+    'split.small': "Small pairs are weak as one hand. Against the dealer's {up} it pays to make two hands.",
+    'pair.tens': '20 is a great hand. Never split tens.',
+    'pair.fives.double': "Two 5s are a 10. Never split them; double against the dealer's {up} instead.",
+    'pair.fives.hit': 'Two 5s are a 10. Never split them. Against a {up} just hit.',
+    'pair.nines.stand': "Your 18 already beats the dealer's likely 17 when they show a 7, and 18 is strong against a {up}.",
+    'surrender': 'Hard {total} against a {up} loses more than half the time. Giving up half the bet costs less.',
+    'double.soft': "A soft hand can't bust on one card, and the dealer's {up} is weak. Press the bet while you have the edge.",
+    'double.high.weak': "{total} has a great chance of landing a strong total with one card, and the dealer's {up} is weak. Double.",
+    'double.high': '{total} has a great chance of landing a strong total with one card. Double.',
+    'double.low': '{total} against a weak {up}: one card makes a strong hand often enough to double.',
+    'stand.soft19': 'Soft {total} is already a strong hand. Stand.',
+    'stand.soft18': 'Soft 18 holds up against a {up}. Stand.',
+    'stand.17': '{total} or more: never take another card.',
+    'stand.bustCard': "The dealer's {up} is a bust card. Don't risk busting yourself; let the dealer take the risk.",
+    'stand.weak': "The dealer's {up} busts often enough that standing on {total} is the better play.",
+    'hit.soft18': "18 isn't enough against a {up}. A soft hand can't bust, so take a card.",
+    'hit.soft': "Soft {total} can't bust on the next card. Take a card to improve.",
+    'hit.low': "{total} can't bust. Take a card.",
+    'hit.12vs23': 'A 2 or 3 busts less often than people think, and 12 only busts on a ten. Hit.',
+    'hit.strong': "The dealer's {up} is strong. {total} rarely wins without improving, so hit.",
+    'default': 'Basic strategy: {action}.',
+    'note.doubleFirstTwo': '(Double is only allowed on the first two cards.)',
+    'note.doubleUnavailable': '(Double is not available right now.)',
+    'note.splitUnavailable': '(Splitting is not available right now, so play it as one hand.)',
+  };
+
+  function fill(template, vars) {
+    let out = template;
+    for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v));
+    return out;
+  }
+
+  // 어떤 설명이 맞는지 고름. { key, vars, notes, text } 를 돌려줌 (text는 영어 문장)
   function explain(action, code, info, up, can, hand) {
     const weakUp = ['2', '3', '4', '5', '6'].includes(up);
     const bustUp = ['4', '5', '6'].includes(up);
     const { total, soft, section, row } = info;
-    let text;
+    let key;
 
     if (section === 'pairs' && action === 'split') {
-      text = {
-        A: 'Two aces as 12 is weak, but two hands that start with an ace are strong. Always split aces.',
-        8: '16 is the worst total in blackjack. Two hands starting with 8 are much better. Always split 8s.',
-        9: `Two 9s make two strong hands against the dealer's ${up}, better than standing on 18.`,
-        4: `Split 4s only against a 5 or 6 when you can double after splitting.`,
-      }[row] || `Small pairs are weak as one hand. Against the dealer's ${up} it pays to make two hands.`;
+      key = { A: 'split.A', 8: 'split.8', 9: 'split.9', 4: 'split.4' }[row] || 'split.small';
     } else if (section === 'pairs' && row === '10') {
-      text = '20 is a great hand. Never split tens.';
+      key = 'pair.tens';
     } else if (section === 'pairs' && row === '5') {
-      text = action === 'double'
-        ? `Two 5s are a 10. Never split them; double against the dealer's ${up} instead.`
-        : `Two 5s are a 10. Never split them. Against a ${up} just hit.`;
+      key = action === 'double' ? 'pair.fives.double' : 'pair.fives.hit';
     } else if (section === 'pairs' && row === '9' && action === 'stand') {
-      text = `Your 18 already beats the dealer's likely 17 when they show a 7, and 18 is strong against a ${up}.`;
+      key = 'pair.nines.stand';
     } else if (action === 'surrender') {
-      text = `Hard ${total} against a ${up} loses more than half the time. Giving up half the bet costs less.`;
+      key = 'surrender';
     } else if (action === 'double' && soft) {
-      text = `A soft hand can't bust on one card, and the dealer's ${up} is weak. Press the bet while you have the edge.`;
+      key = 'double.soft';
     } else if (action === 'double') {
-      text = total >= 10
-        ? `${total} has a great chance of landing a strong total with one card${weakUp ? `, and the dealer's ${up} is weak` : ''}. Double.`
-        : `${total} against a weak ${up}: one card makes a strong hand often enough to double.`;
+      key = total >= 10 ? (weakUp ? 'double.high.weak' : 'double.high') : 'double.low';
     } else if (action === 'stand' && soft && total >= 19) {
-      text = `Soft ${total} is already a strong hand. Stand.`;
+      key = 'stand.soft19';
     } else if (action === 'stand' && soft && total === 18) {
-      text = `Soft 18 holds up against a ${up}. Stand.`;
+      key = 'stand.soft18';
     } else if (action === 'stand' && total >= 17) {
-      text = `${total} or more: never take another card.`;
+      key = 'stand.17';
     } else if (action === 'stand') {
-      text = bustUp
-        ? `The dealer's ${up} is a bust card. Don't risk busting yourself; let the dealer take the risk.`
-        : `The dealer's ${up} busts often enough that standing on ${total} is the better play.`;
+      key = bustUp ? 'stand.bustCard' : 'stand.weak';
     } else if (action === 'hit' && soft) {
-      text = total === 18
-        ? `18 isn't enough against a ${up}. A soft hand can't bust, so take a card.`
-        : `Soft ${total} can't bust on the next card. Take a card to improve.`;
+      key = total === 18 ? 'hit.soft18' : 'hit.soft';
     } else if (action === 'hit' && total <= 11) {
-      text = `${total} can't bust. Take a card.`;
+      key = 'hit.low';
     } else if (action === 'hit' && total === 12 && (up === '2' || up === '3')) {
-      text = `A 2 or 3 busts less often than people think, and 12 only busts on a ten. Hit.`;
+      key = 'hit.12vs23';
     } else if (action === 'hit') {
-      text = `The dealer's ${up} is strong. ${total} rarely wins without improving, so hit.`;
+      key = 'hit.strong';
     } else {
-      text = `Basic strategy: ${ACTION_NAMES[action]}.`;
+      key = 'default';
     }
 
     // 표에서는 더블/스플릿인데 지금은 할 수 없을 때 덧붙이는 설명
+    const notes = [];
     if ((code === 'Dh' || code === 'Ds') && !can.double) {
-      text += hand.cards.length > 2 ? ' (Double is only allowed on the first two cards.)' : ' (Double is not available right now.)';
+      notes.push(hand.cards.length > 2 ? 'note.doubleFirstTwo' : 'note.doubleUnavailable');
     }
     if (/^P|^Rp/.test(code) && action !== 'split' && action !== 'surrender' && !can.split) {
-      text += ' (Splitting is not available right now, so play it as one hand.)';
+      notes.push('note.splitUnavailable');
     }
-    return text;
+
+    const vars = { total, up, action: ACTION_NAMES[action] };
+    const text = [fill(REASONS[key], vars), ...notes.map((n) => REASONS[n])].join(' ');
+    return { key, vars, notes, text };
   }
 
   // 인슈어런스 / 이븐머니 안내: 기본 전략은 항상 거절
@@ -391,5 +423,5 @@ const STRATEGY = (() => {
     return parts.join(' · ');
   }
 
-  return { UP, ACTION_NAMES, chartFor, classify, lookupCode, resolve, recommend, explain, insuranceAdvice, displayCode, describeRules };
+  return { UP, ACTION_NAMES, REASONS, chartFor, classify, lookupCode, resolve, recommend, explain, insuranceAdvice, displayCode, describeRules };
 })();
