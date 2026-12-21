@@ -144,10 +144,10 @@
   test('베팅 검사: 최소/최대/잔고', () => {
     assertEqual(BJ.betProblem(0, 300, R), 'Tap chips to place your bet');
     assertEqual(BJ.betProblem(10, 300, R), 'Minimum bet is $15');
-    assertEqual(BJ.betProblem(600, 1000, R), 'Maximum bet is $500');
+    assertEqual(BJ.betProblem(1600, 2000, R), 'Maximum bet is $1500');
     assertEqual(BJ.betProblem(100, 50, R), 'Not enough bankroll');
     assertEqual(BJ.betProblem(15, 300, R), null);
-    assertEqual(BJ.betProblem(500, 500, R), null);
+    assertEqual(BJ.betProblem(1500, 1500, R), null);
   });
 
   // ---------- 페어 / 스플릿 ----------
@@ -568,24 +568,24 @@
   });
 
   // ---------- 첫 실행 테이블 설정 (BJ.tableSetup) ----------
-  test('테이블 설정: 미니멈 $15, 자금 $300이면 기본 규칙 그대로 (최대 $500 유지)', () => {
-    const r = BJ.tableSetup(15, 300, BJ.DEFAULT_RULES);
+  test('테이블 설정: 미니멈 $15, 자금 $500이면 기본 규칙 그대로 (최대 $1,500 유지)', () => {
+    const r = BJ.tableSetup(15, 500, BJ.DEFAULT_RULES);
     assertEqual(r.issue, undefined);
-    assertEqual([r.rules.minBet, r.rules.maxBet, r.rules.startingBankroll], [15, 500, 300]);
+    assertEqual([r.rules.minBet, r.rules.maxBet, r.rules.startingBankroll], [15, 1500, 500]);
     assertEqual(r.rules.decks, 6, '다른 규칙은 그대로');
   });
-  test('테이블 설정: 미니멈이 크면 최대 베팅을 20배로 올린다 ($50 → $1,000, $100 → $2,000)', () => {
-    assertEqual(BJ.tableSetup(50, 1000, BJ.DEFAULT_RULES).rules.maxBet, 1000);
-    assertEqual(BJ.tableSetup(100, 2000, BJ.DEFAULT_RULES).rules.maxBet, 2000);
-    assertEqual(BJ.tableSetup(5, 100, BJ.DEFAULT_RULES).rules.maxBet, 500, '작은 미니멈은 최대를 내리지 않음');
+  test('테이블 설정: 미니멈이 크면 최대 베팅을 100배로 올린다 ($50 → $5,000, $1,000 → $100,000)', () => {
+    assertEqual(BJ.tableSetup(50, 5000, BJ.DEFAULT_RULES).rules.maxBet, 5000);
+    assertEqual(BJ.tableSetup(1000, 20000, BJ.DEFAULT_RULES).rules.maxBet, 100000);
+    assertEqual(BJ.tableSetup(5, 500, BJ.DEFAULT_RULES).rules.maxBet, 1500, '작은 미니멈은 최대를 내리지 않음');
   });
   test('테이블 설정: 자금이 미니멈보다 적거나 값이 이상하면 issue를 돌려준다', () => {
     assertEqual(BJ.tableSetup(25, 20, BJ.DEFAULT_RULES).issue, 'bankroll');
-    assertEqual(BJ.tableSetup(0, 300, BJ.DEFAULT_RULES).issue, 'minBet');
-    assertEqual(BJ.tableSetup(NaN, 300, BJ.DEFAULT_RULES).issue, 'minBet');
+    assertEqual(BJ.tableSetup(0, 500, BJ.DEFAULT_RULES).issue, 'minBet');
+    assertEqual(BJ.tableSetup(NaN, 500, BJ.DEFAULT_RULES).issue, 'minBet');
   });
   test('테이블 설정: 결과는 저장해도 되는 규칙이다 (rulesProblem 없음)', () => {
-    for (const [m, b] of [[5, 100], [10, 200], [15, 300], [25, 500], [50, 1000], [100, 2000]]) {
+    for (const [m, b] of [[15, 500], [25, 1000], [50, 2000], [100, 3000], [200, 5000], [500, 10000], [1000, 20000]]) {
       assertEqual(BJ.rulesProblem(BJ.tableSetup(m, b, BJ.DEFAULT_RULES).rules), null, `${m}/${b}`);
     }
   });
@@ -650,7 +650,7 @@
   test('betIssue / rulesIssue 코드는 영어 문장과 짝이 맞는다', () => {
     assertEqual(BJ.betIssue(0, 300, R), { code: 'none' });
     assertEqual(BJ.betIssue(10, 300, R), { code: 'min', amount: 15 });
-    assertEqual(BJ.betIssue(600, 1000, R), { code: 'max', amount: 500 });
+    assertEqual(BJ.betIssue(1600, 2000, R), { code: 'max', amount: 1500 });
     assertEqual(BJ.betIssue(100, 50, R), { code: 'bankroll' });
     assertEqual(BJ.betIssue(15, 300, R), null);
     for (const code of ['none', 'min', 'max', 'bankroll']) assertEqual(typeof KO['bet.' + code], 'string', code);

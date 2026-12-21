@@ -401,14 +401,14 @@ body {
 .setup-card h2 { margin-top: 0; }
 .setup-card h3 { font-size: 14px; margin: 12px 0 6px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.04em; }
 .setup-card p { margin-bottom: 6px; }
-.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .choice {
-  padding: 10px 4px;
+  padding: 10px 2px;
   border-radius: 10px;
   border: 2px solid rgba(255, 255, 255, 0.25);
   background: rgba(0, 0, 0, 0.3);
   color: #fff;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }

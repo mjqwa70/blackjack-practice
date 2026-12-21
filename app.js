@@ -1205,8 +1205,9 @@
   // ---------- 첫 실행: 테이블 미니멈과 시작 자금 고르기 ----------
   // 처음 열었을 때 투어보다 먼저 한 번 보여줌. 고른 값은 규칙(minBet, startingBankroll)에 저장되고
   // 그 뒤로는 설정 화면에서 바꿈. 최대 베팅은 BJ.tableSetup이 미니멈에 맞춰 올려줌.
-  const SETUP_MINS = [5, 10, 15, 25, 50, 100];
-  const SETUP_BANKS = [100, 200, 300, 500, 1000, 2000];
+  const SETUP_MINS = [15, 25, 50, 100, 200, 500, 1000];
+  const SETUP_BANKS = [500, 1000, 2000, 3000, 5000, 10000, 20000];
+  const moneyComma = (n) => '$' + n.toLocaleString('en-US');   // 선택 버튼용: $1,000
   const setup = { minBet: rules.minBet, bankroll: rules.startingBankroll };
 
   function renderChoices(box, values, current, onPick) {
@@ -1215,7 +1216,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'choice' + (v === current ? ' on' : '');
-      b.textContent = money(v);
+      b.textContent = moneyComma(v);
       b.addEventListener('click', () => onPick(v));
       box.appendChild(b);
     }
@@ -1229,7 +1230,7 @@
     el.setupNote.classList.toggle('hidden', !r.issue);
     el.setupNote.textContent = r.issue ? t('rule.' + r.issue) : '';
     el.setupSummary.textContent = r.rules
-      ? t('setup.summary', { min: money(r.rules.minBet), max: money(r.rules.maxBet), bankroll: money(r.rules.startingBankroll),
+      ? t('setup.summary', { min: moneyComma(r.rules.minBet), max: moneyComma(r.rules.maxBet), bankroll: moneyComma(r.rules.startingBankroll),
           hands: Math.floor(r.rules.startingBankroll / r.rules.minBet) })
       : '';
     el.setupStartBtn.disabled = !!r.issue;

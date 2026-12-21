@@ -14,8 +14,8 @@ const BJ = (() => {
     dealerHitsSoft17: false,  // 딜러가 소프트 17에서 스탠드 (S17, 기본값). true면 히트(H17)
     blackjackPayout: 1.5,     // 3:2 지급
     minBet: 15,
-    maxBet: 500,
-    startingBankroll: 300,
+    maxBet: 1500,            // 미니멈의 100배 (요즘 $15 테이블의 흔한 맥시멈)
+    startingBankroll: 500,
     doubleAfterSplit: true,   // 스플릿 후 더블다운 허용
     maxSplits: 3,             // 최대 3번 스플릿 = 최대 4손
     splitAcesOneCard: true,   // 에이스 스플릿 후 카드 한 장만
@@ -219,10 +219,10 @@ const BJ = (() => {
   }
 
   // ---------- 첫 실행: 테이블 미니멈과 시작 자금 고르기 ----------
-  // 고른 값으로 새 규칙을 만듦. 최대 베팅은 미니멈의 20배보다 작아지지 않게 올려줌
-  // (예: 미니멈 $50이면 최대 $1,000). 값이 이상하면 { issue } (rulesIssue의 코드)
+  // 고른 값으로 새 규칙을 만듦. 최대 베팅은 미니멈의 100배보다 작아지지 않게 올려줌
+  // (예: 미니멈 $50이면 최대 $5,000). 값이 이상하면 { issue } (rulesIssue의 코드)
   function tableSetup(minBet, bankroll, rules) {
-    const next = { ...rules, minBet, startingBankroll: bankroll, maxBet: Math.max(rules.maxBet, minBet * 20) };
+    const next = { ...rules, minBet, startingBankroll: bankroll, maxBet: Math.max(rules.maxBet, minBet * 100) };
     const issue = rulesIssue(next);
     return issue ? { issue } : { rules: next };
   }
