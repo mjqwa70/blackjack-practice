@@ -11,7 +11,7 @@ const BJ = (() => {
   const DEFAULT_RULES = {
     decks: 6,
     penetration: 0.75,        // 슈의 75%를 쓰면 다시 섞기
-    dealerHitsSoft17: false,  // 딜러가 소프트 17에서 스탠드 (S17, Cache Creek 공식 규칙). true면 히트(H17)
+    dealerHitsSoft17: false,  // 딜러가 소프트 17에서 스탠드 (S17, 기본값). true면 히트(H17)
     blackjackPayout: 1.5,     // 3:2 지급
     minBet: 15,
     maxBet: 500,
