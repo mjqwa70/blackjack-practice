@@ -67,6 +67,9 @@ body {
 .coach-option.on { background: rgba(255, 217, 102, 0.22); border-color: #ffd966; }
 .coach-option.on b::after { content: "  ✓"; }
 
+/* 새 버전이 있을 때 헤더 아래에 뜨는 줄 */
+.update-bar { flex: 0 0 auto; width: 100%; font: inherit; font-size: 14px; font-weight: 700; color: #1b1b1b; background: #ffd966; border: 0; padding: 10px 12px; cursor: pointer; animation: deal-in 0.25s ease-out; }
+
 /* ---------- 테이블 ---------- */
 .table {
   flex: 1;

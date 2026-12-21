@@ -969,4 +969,28 @@
 
   render();
   if (!prefs.tourSeen) openTour();   // 처음 열었을 때만
+
+  // ---------- 새 버전 확인 ----------
+  // 아이폰 홈 화면 앱은 첫 화면 파일(index.html)을 오래 붙들고 있어서 새 버전이 늦게 보임.
+  // 켤 때(그리고 다시 앞으로 올 때) 서버의 index.html을 캐시 없이 받아 버전을 비교하고,
+  // 다르면 노란 줄을 띄움. 누르면 새로 받은 파일로 다시 연다.
+  const updateBtn = $('update-btn');
+  function currentVersion() {
+    const m = /Version\s+(\d+)/.exec(document.querySelector('.version')?.textContent || '');
+    return m ? Number(m[1]) : null;
+  }
+  async function checkForUpdate() {
+    if (location.protocol === 'file:') return;
+    const mine = currentVersion();
+    if (!mine) return;
+    try {
+      const res = await fetch(location.pathname, { cache: 'reload' });
+      if (!res.ok) return;
+      const m = /Version\s+(\d+)/.exec(await res.text());
+      if (m && Number(m[1]) !== mine) updateBtn.classList.remove('hidden');
+    } catch (e) { /* 오프라인이면 조용히 넘어감 */ }
+  }
+  updateBtn.addEventListener('click', () => location.reload());
+  checkForUpdate();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
 })();
