@@ -68,7 +68,6 @@ const I18N = (() => {
       'result.handLine': 'Hand {n}: {label} {amount}',
       'result.insLine': 'Insurance: {outcome} {amount}', 'result.insWins': 'wins', 'result.insLoses': 'loses',
       'result.coachLine': 'Coach: {situation} → {rec}, not {chosen}',
-      'result.dealerLine': 'Dealer: {hand}', 'result.seatLine': '{seat}: {label}',
 
       'chart.hard': 'Hard totals', 'chart.soft': 'Soft totals (ace counted as 11)', 'chart.pairs': 'Pairs',
       'legend.H': 'Hit', 'legend.S': 'Stand', 'legend.Dh': 'Double, else hit', 'legend.Ds': 'Double, else stand', 'legend.P': 'Split',
@@ -175,7 +174,6 @@ const I18N = (() => {
       'result.handLine': '{n}번 손: {label} {amount}',
       'result.insLine': '인슈어런스: {outcome} {amount}', 'result.insWins': '적중', 'result.insLoses': '실패',
       'result.coachLine': '코치: {situation} → {rec} (내 선택: {chosen})',
-      'result.dealerLine': '딜러: {hand}', 'result.seatLine': '{seat}: {label}',
 
       'chart.hard': '하드 합계', 'chart.soft': '소프트 합계 (에이스를 11로 셈)', 'chart.pairs': '페어',
       'legend.H': '히트', 'legend.S': '스탠드', 'legend.Dh': '더블, 안 되면 히트', 'legend.Ds': '더블, 안 되면 스탠드', 'legend.P': '스플릿',

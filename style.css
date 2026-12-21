@@ -202,8 +202,7 @@ body {
 .table.has-bots .seat .cards .card + .card { margin-left: -20px; }
 .table.has-bots .seat .cards, .table.has-bots .hands, .table.has-bots .hands:empty { min-height: 76px; }
 .table.has-bots .message { margin: 2px 0; }
-.table.has-bots .result-detail .other-line { opacity: 0.85; }
-/* 봇이 있으면 결과 상자를 띄우지 않고 딜러와 봇 줄 사이에 끼움 (카드와 결과가 다 보이게) */
+/* 봇이 있으면 결과 상자를 띄우지 않고 딜러와 봇 줄 사이에 끼움 (봇 카드와 그 아래 결과를 가리지 않게). 내용은 혼자 할 때와 같이 내 결과만 */
 .table.has-bots .result { position: static; transform: none; margin: 2px auto; padding: 8px 16px; min-width: 0; width: calc(100% - 16px); max-width: 360px; }
 .table.has-bots .result-title { font-size: 20px; }
 .table.has-bots .result-amount { font-size: 15px; margin-top: 2px; }

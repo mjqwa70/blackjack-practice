@@ -770,16 +770,6 @@
         h.result = h.surrendered ? 'lose' : BJ.settle(h.cards, dealerCards, h.bet, rules, h.fromSplit).result;
       }
     }
-    // 봇이 있으면 결과 상자가 테이블을 가리므로 딜러 합계와 각 자리의 결과를 글로도 적음
-    const otherLines = [];
-    if (seats.some((s) => s.bot)) {
-      otherLines.push(`<span class="other-line">${t('result.dealerLine', { hand: handText(dealerCards) })}</span>`);
-      for (const seat of seats) {
-        if (!seat.bot) continue;
-        const labels = seat.hands.map((h) => handResultLabel(h)).join(' / ');
-        otherLines.push(`<span class="other-line">${t('result.seatLine', { seat: t('seat.n', { n: seat.n }), label: labels })}</span>`);
-      }
-    }
 
     if (insuranceBet) {
       const insPay = BJ.insurancePayout(insuranceBet, dealerBJ);
@@ -790,7 +780,6 @@
     bankroll += totalPayout;
     phase = 'result';
     saveState();
-    lines.push(...otherLines);
 
     // 코치 배너는 판이 끝나면 내리고, 이번 판의 실수는 결과 상자에 정리해서 보여줌
     hideCoach();
