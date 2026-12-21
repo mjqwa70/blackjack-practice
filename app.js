@@ -90,7 +90,9 @@
     insuranceBtn: $('insurance-btn'), noInsuranceBtn: $('no-insurance-btn'), insuranceTitle: $('insurance-title'),
     nextBtn: $('next-btn'),
     coach: $('coach'), coachTitle: $('coach-title'), coachText: $('coach-text'),
-    chartBtn: $('chart-btn'), coachBtn: $('coach-btn'),
+    chartBtn: $('chart-btn'), coachBtn: $('coach-btn'), coachMenu: $('coach-menu'),
+    coachOptions: Array.from(document.querySelectorAll('#coach-menu .coach-option')),
+    coachHelpRows: Array.from(document.querySelectorAll('#coach-help .help-row[data-mode]')),
     chartView: $('chart-view'), chartRules: $('chart-rules'), chartTables: $('chart-tables'), chartLegend: $('chart-legend'), chartCloseBtn: $('chart-close-btn'),
     statsBtn: $('stats-btn'), statsView: $('stats-view'), statsBody: $('stats-body'), statsCloseBtn: $('stats-close-btn'), statsResetBtn: $('stats-reset-btn'),
     statsExportBtn: $('stats-export-btn'), statsImportBtn: $('stats-import-btn'), statsBackup: $('stats-backup'), statsNote: $('stats-note'),
@@ -288,11 +290,25 @@
     render();
   }
   let coachInfoTimer = null;
-  function cycleCoachMode() {
-    setCoachMode(COACH_MODES[(COACH_MODES.indexOf(prefs.coachMode) + 1) % COACH_MODES.length]);
+  // 상단 Coach 버튼: 누르면 On / Hints / Off 메뉴가 열리고, 고르면 설명이 잠깐 보였다 사라짐
+  function openCoachMenu() {
+    for (const b of el.coachOptions) b.classList.toggle('on', b.dataset.mode === prefs.coachMode);
+    el.coachMenu.classList.remove('hidden');
+    el.coachBtn.classList.add('open');
+  }
+  function closeCoachMenu() {
+    el.coachMenu.classList.add('hidden');
+    el.coachBtn.classList.remove('open');
+  }
+  function toggleCoachMenu() {
+    if (el.coachMenu.classList.contains('hidden')) openCoachMenu(); else closeCoachMenu();
+  }
+  function chooseCoachMode(mode) {
+    closeCoachMenu();
+    setCoachMode(mode);
     // Hints 모드에서 플레이 중이면 이미 정답 배너가 떠 있으니 그대로 둠
-    if (prefs.coachMode === 'hint' && (phase === 'player' || phase === 'insurance')) return;
-    showCoach('info', COACH_LABELS[prefs.coachMode], COACH_DESCRIPTIONS[prefs.coachMode]);
+    if (mode === 'hint' && (phase === 'player' || phase === 'insurance')) return;
+    showCoach('info', COACH_LABELS[mode], COACH_DESCRIPTIONS[mode]);
     clearTimeout(coachInfoTimer);
     coachInfoTimer = setTimeout(() => { if (el.coach.classList.contains('info')) hideCoach(); }, 3500);
   }
@@ -783,6 +799,7 @@
       if (input.type === 'checkbox') input.checked = !!value;
       else input.value = String(value);
     }
+    for (const row of el.coachHelpRows) row.classList.toggle('on', row.dataset.mode === prefs.coachMode);
   }
 
   function readSetting(input) {
@@ -795,7 +812,7 @@
   function onSettingChange(input) {
     const value = readSetting(input);
     if (input.dataset.pref) {
-      if (input.dataset.pref === 'coachMode') setCoachMode(value);
+      if (input.dataset.pref === 'coachMode') { setCoachMode(value); renderSettings(); }
       else { prefs[input.dataset.pref] = value; saveState(); render(); }
       settingsNote('');
       return;
@@ -832,7 +849,7 @@
     { title: 'Welcome to the table', text: 'Practice blackjack the way it is played at Cache Creek: 6 decks, $15 minimum, dealer stands on soft 17. Tap chips to bet, tap Deal, then Hit, Stand, Double or Split.' },
     { button: 'chart-btn', badge: 'Chart', title: 'Basic strategy chart', text: 'The full chart for the current rules. Open it during a hand and your exact situation is outlined.' },
     { button: 'stats-btn', badge: 'Stats', title: 'Your record', text: 'Rounds, wins, net result, how often you match basic strategy, and the mistakes you make most. Copy a backup there so the record survives.' },
-    { button: 'coach-btn', badge: 'Coach: On', title: 'Coach', text: 'The coach knows the best move for every hand. On: tells you when you made a wrong move. Hints: shows the best move before you move. Off: says nothing. Tap the button to switch.' },
+    { button: 'coach-btn', badge: 'Coach: On', title: 'Coach', text: 'The coach knows the best move for every hand. On: tells you when you made a wrong move. Hints: shows the best move before you move. Off: says nothing. Tap the button to choose.' },
     { button: 'guide-btn', badge: '?', title: 'Real table guide', text: 'What this app cannot teach: buying in, hand signals, etiquette and the words you will hear from the dealer.' },
     { button: 'settings-btn', badge: '⚙', title: 'Settings', text: 'Rules (decks, soft 17, splits, surrender), table limits, dealing speed and coach mode. Defaults match Cache Creek.' },
   ];
@@ -851,7 +868,7 @@
   }
   function openTour() {
     tourIndex = 0;
-    closeChart(); closeStats(); closeSettings(); closeGuide();
+    closeChart(); closeStats(); closeSettings(); closeGuide(); closeCoachMenu();
     document.body.classList.add('touring');
     el.tourView.classList.remove('hidden');
     renderTour();
@@ -908,7 +925,14 @@
   el.insuranceBtn.addEventListener('click', () => afterInsurance(true));
   el.noInsuranceBtn.addEventListener('click', () => afterInsurance(false));
   el.nextBtn.addEventListener('click', nextRound);
-  el.coachBtn.addEventListener('click', cycleCoachMode);
+  el.coachBtn.addEventListener('click', toggleCoachMenu);
+  for (const b of el.coachOptions) b.addEventListener('click', () => chooseCoachMode(b.dataset.mode));
+  // 메뉴 바깥을 누르면 닫힘
+  document.addEventListener('click', (e) => {
+    if (el.coachMenu.classList.contains('hidden')) return;
+    if (e.target.closest('#coach-menu') || e.target.closest('#coach-btn')) return;
+    closeCoachMenu();
+  });
   el.chartBtn.addEventListener('click', openChart);
   el.chartCloseBtn.addEventListener('click', closeChart);
   el.statsBtn.addEventListener('click', openStats);
@@ -927,7 +951,7 @@
   el.defaultRulesBtn.addEventListener('click', restoreDefaultRules);
   for (const input of el.settingInputs) input.addEventListener('change', () => onSettingChange(input));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeChart(); closeStats(); closeSettings(); closeGuide(); if (!el.tourView.classList.contains('hidden')) closeTour(); }
+    if (e.key === 'Escape') { closeChart(); closeStats(); closeSettings(); closeGuide(); closeCoachMenu(); if (!el.tourView.classList.contains('hidden')) closeTour(); }
   });
 
   // 테스트용: 주소 뒤에 ?debug 를 붙이면 다음에 나올 카드를 정할 수 있음

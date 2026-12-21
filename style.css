@@ -56,6 +56,16 @@ body {
 .toolbar #coach-btn { flex: 1.7 1 0; }
 .toolbar #guide-btn, .toolbar #settings-btn { flex: 0 0 40px; font-size: 16px; }
 .btn.small { min-height: 34px; font-size: 12px; padding: 6px 4px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+.toolbar #coach-btn.open { outline: 2px solid #ffd966; }
+
+/* Coach 버튼을 누르면 뜨는 선택 메뉴 */
+.coach-menu { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding: 10px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 217, 102, 0.5); border-radius: 12px; animation: deal-in 0.15s ease-out; }
+.coach-menu-title { font-size: 12px; font-weight: 700; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.04em; }
+.coach-option { display: flex; flex-direction: column; gap: 2px; text-align: left; font: inherit; color: #fff; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.08); cursor: pointer; }
+.coach-option b { font-size: 15px; color: #ffd966; }
+.coach-option span { font-size: 13px; line-height: 1.35; opacity: 0.9; }
+.coach-option.on { background: rgba(255, 217, 102, 0.22); border-color: #ffd966; }
+.coach-option.on b::after { content: "  ✓"; }
 
 /* ---------- 테이블 ---------- */
 .table {
@@ -371,9 +381,16 @@ body.touring .topbar { position: relative; z-index: 26; pointer-events: none; }
   font-size: 15px;
 }
 .setting > span:first-child { flex: 1; }
+/* 선택 아래에 설명이 같은 상자 안에 붙는 설정 */
+.setting.stack { flex-direction: column; align-items: stretch; gap: 8px; }
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.setting-row > span:first-child { flex: 1; }
 .help-box { padding: 10px 12px; margin: -2px 0 10px; background: rgba(0, 0, 0, 0.2); border-radius: 12px; font-size: 13px; line-height: 1.45; opacity: 0.92; }
+.help-box.inset { margin: 0; padding: 8px 10px; background: rgba(0, 0, 0, 0.3); }
 .help-row + .help-row { margin-top: 6px; }
 .help-row b { color: #ffd966; }
+.help-row[data-mode] { opacity: 0.5; }
+.help-row[data-mode].on { opacity: 1; }
 .help-row.tip { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.15); }
 .setting small { display: block; font-size: 12px; opacity: 0.7; margin-top: 2px; }
 .setting select, .setting input[type="number"] {
