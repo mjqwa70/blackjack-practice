@@ -13,3 +13,6 @@ android/app/build/
 android/local.properties
 android/.idea/
 *.iml
+
+# Capacitor SPM 심볼릭 링크 (cap sync가 다시 만듦; GitHub Pages 업로드를 깨뜨림)
+ios/App/CapApp-SPM/symlinks/
