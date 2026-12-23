@@ -23,7 +23,7 @@
 
   // 연습 설정: 코치 모드, 진행 속도, 플레이 중 합계 표시
   const SPEEDS = { slow: 800, normal: 500, fast: 250 };
-  const prefs = { coachMode: 'mistakes', speed: 'normal', showTotals: false, tourSeen: false, lang: I18N.detect(),
+  const prefs = { coachMode: 'mistakes', speed: 'normal', showTotals: false, tourSeen: false, drillIntroSeen: false, lang: I18N.detect(),
     bots: 0, seat: 'last', botStyle: 'mostly' };   // 가상 플레이어: 몇 명, 내 자리, 봇의 플레이 방식
   const BOT_MISTAKE = { perfect: 0, mostly: 0.15, loose: 0.35 };   // 봇이 기본 전략에서 벗어날 확률
   const SEATS = ['first', 'middle', 'last'];
@@ -55,6 +55,7 @@
     if (SPEEDS[saved.prefs.speed]) prefs.speed = saved.prefs.speed;
     if (typeof saved.prefs.showTotals === 'boolean') prefs.showTotals = saved.prefs.showTotals;
     if (saved.prefs.tourSeen === true) prefs.tourSeen = true;
+    if (saved.prefs.drillIntroSeen === true) prefs.drillIntroSeen = true;
     if (I18N.LANGS.includes(saved.prefs.lang)) prefs.lang = saved.prefs.lang;
     if ([0, 1, 2, 3, 4].includes(saved.prefs.bots)) prefs.bots = saved.prefs.bots;
     if (SEATS.includes(saved.prefs.seat)) prefs.seat = saved.prefs.seat;
@@ -76,6 +77,16 @@
     if ((m = /^(\S+),\1 vs (\S+)$/.exec(sit))) return t('sit.pair', { rank: m[1], up: upName(m[2]) });
     if (sit === 'Insurance offer') return t('sit.insurance');
     if (sit === 'Even money offer') return t('sit.evenMoney');
+    return sit;
+  }
+  // 같은 상황을 처음 배우는 사람 말로 ("You have 16 (no ace), dealer shows 10"). 연습 고르기와 노란 띠, 권유 문구에 씀
+  function situationPlain(sit) {
+    let m;
+    if ((m = /^Hard (\d+) vs (\S+)$/.exec(sit))) return t('sitp.hard', { total: m[1], up: upName(m[2]) });
+    if ((m = /^Soft (\d+) vs (\S+)$/.exec(sit))) return t('sitp.soft', { total: m[1], up: upName(m[2]) });
+    if ((m = /^(\S+),\1 vs (\S+)$/.exec(sit))) return t('sitp.pair', { pair: m[1] === 'A' ? t('sitp.pairAces') : t('sitp.pairOf', { rank: m[1] }), up: upName(m[2]) });
+    if (sit === 'Insurance offer') return t('sitp.insurance');
+    if (sit === 'Even money offer') return t('sitp.evenMoney');
     return sit;
   }
   // 패 설명 ("17", "Soft 17 (A+6)", "25 Bust", "Blackjack!")을 지금 언어로
@@ -162,7 +173,8 @@
     settingsBtn: $('settings-btn'), settingsView: $('settings-view'), settingsCloseBtn: $('settings-close-btn'), settingsNote: $('settings-note'),
     resetBankrollBtn: $('reset-bankroll-btn'), defaultRulesBtn: $('default-rules-btn'),
     settingInputs: Array.from(document.querySelectorAll('#settings-view [data-rule], #settings-view [data-pref]')),
-    drillBtn: $('drill-btn'), drillView: $('drill-view'), drillBody: $('drill-body'), drillStartBtn: $('drill-start-btn'), drillCloseBtn: $('drill-close-btn'),
+    drillBtn: $('drill-btn'), drillHint: $('drill-hint'), drillView: $('drill-view'), drillBody: $('drill-body'), drillFoot: $('drill-foot'), drillStartBtn: $('drill-start-btn'), drillCloseBtn: $('drill-close-btn'),
+    drillIntro: $('drill-intro'), drillIntroOk: $('drill-intro-ok'),
     drillBar: $('drill-bar'), drillText: $('drill-text'), drillExitBtn: $('drill-exit-btn'),
   };
 
@@ -831,9 +843,21 @@
     });
     saveStats();
 
+    // 같은 패를 2번 이상 틀렸으면 결과 상자에 연습 권유 (한 번 켠 동안 패마다 한 번만)
+    roundNudge = null;
+    if (!drill && prefs.coachMode !== 'off') {
+      const wrong = roundDecisions.filter((d) => !d.correct && STRATEGY.drillCards(d.situation) !== null)
+        .map((d) => ({ sit: d.situation, n: (stats.mistakes[d.situation] || {}).count || 0 }))
+        .sort((a, b) => b.n - a.n);
+      const pick = wrong.find((w) => w.n >= 2 && !nudged.has(w.sit));
+      if (pick) { roundNudge = pick; nudged.add(pick.sit); }
+    }
+
     render();
     showResult(totalPayout - totalBet);
   }
+  const nudged = new Set();
+  let roundNudge = null;
 
   // 결과 상자의 자세한 줄들 (손이 여럿일 때 손마다, 인슈어런스, 코치 지적). 언어를 바꾸면 다시 만듦
   function resultLines() {
@@ -850,6 +874,9 @@
       for (const d of roundDecisions) {
         if (!d.correct) lines.push(`<span class="coach-line">${t('result.coachLine', { situation: situationText(d.situation), rec: actionName(d.recommended), chosen: actionName(d.chosen) })}</span>`);
       }
+    }
+    if (roundNudge) {
+      lines.push(`<span class="nudge-line">${t('result.nudge', { n: roundNudge.n, sit: situationPlain(roundNudge.sit) })}<button class="btn small primary" data-drill-sit="${roundNudge.sit}">${t('result.nudgeBtn')}</button></span>`);
     }
     return lines;
   }
@@ -895,37 +922,54 @@
     phase = 'betting';
     clearTable();
     render();
-    if (drill) drillDeal();   // 약점 연습 중이면 베팅 화면을 건너뛰고 바로 다음 패
+    roundNudge = null;
+    if (drill) drillDeal();   // 연습 중이면 베팅 화면을 건너뛰고 바로 다음 패
   }
 
   // ---------- 약점 집중 연습 (드릴) ----------
   // 기록의 "자주 틀리는 상황"(또는 많이들 틀리는 대표 상황)만 골라 그 손만 반복해서 나눠 줌.
   // 카드는 슈 안에서 찾아 맨 위로 옮겨 놓고(없으면 새로 만듦) 평소처럼 딜함
-  function openDrill() {
-    const mine = Stats.topMistakes(stats, 12);
+  // 고르기 화면. 기본은 큰 버튼 두 개(내가 틀린 패 / 많이들 틀리는 패)이고, "직접 고르기"를 누르면 체크 목록(custom)
+  let drillCustom = false;
+  function openDrill(custom) {
+    drillCustom = !!custom;
+    const mine = Stats.topMistakes(stats, 12).filter((m) => STRATEGY.drillCards(m.situation) !== null);
     const mineSet = new Set(mine.map((m) => m.situation));
-    const dealable = (sit) => STRATEGY.drillCards(sit) !== null;
-    const item = (sit, sub, count, checked) =>
-      `<li><label><input type="checkbox" data-sit="${sit}" ${checked ? 'checked' : ''}><div>${situationText(sit)}<small>${sub}</small></div></label>${count ? `<span class="count">${count}×</span>` : ''}</li>`;
     let html = '';
-    if (mine.length === 0) html += `<p class="empty-note">${t('drill.noMistakes')}</p>`;
-    else {
-      html += `<h3>${t('drill.yourMistakes')}</h3><ul class="mistakes">`;
-      for (const m of mine) {
-        if (!dealable(m.situation)) continue;
-        html += item(m.situation, t('stats.mistakeLine', { rec: actionName(m.recommended), usual: actionName(m.usual) }), m.count, true);
+    if (!drillCustom) {
+      if (mine.length) {
+        const list = mine.slice(0, 3).map((m) => situationText(m.situation)).join(', ') + (mine.length > 3 ? '…' : '');
+        html += `<button class="pick primary" data-pick="mine"><strong>${t('drill.pickMine', { n: mine.length })}</strong><small>${t('drill.pickMineSub', { list })}</small></button>`;
       }
+      html += `<button class="pick${mine.length ? '' : ' primary'}" data-pick="classic"><strong>${t('drill.pickClassic', { n: STRATEGY.DRILL_CLASSICS.length })}</strong><small>${t('drill.pickClassicSub')}</small></button>`;
+      html += `<button class="pick-link" data-pick="custom">${t('drill.pickCustom')}</button>`;
+    } else {
+      // 쉬운 말 + 작은 글씨로 전략표 표기
+      const item = (sit, sub, count, checked) =>
+        `<li><label><input type="checkbox" data-sit="${sit}" ${checked ? 'checked' : ''}><div>${situationPlain(sit)}<small><span class="orig">${situationText(sit)}</span> · ${sub}</small></div></label>${count ? `<span class="count">${count}×</span>` : ''}</li>`;
+      if (mine.length === 0) html += `<p class="empty-note">${t('drill.noMistakes')}</p>`;
+      else {
+        html += `<h3>${t('drill.yourMistakes')}</h3><ul class="mistakes">`;
+        for (const m of mine) html += item(m.situation, t('stats.mistakeLine', { rec: actionName(m.recommended), usual: actionName(m.usual) }), m.count, true);
+        html += '</ul>';
+      }
+      html += `<h3>${t('drill.classic')}</h3><ul class="mistakes">`;
+      for (const sit of STRATEGY.DRILL_CLASSICS) if (!mineSet.has(sit)) html += item(sit, t('drill.classicNote'), 0, mine.length === 0);
       html += '</ul>';
     }
-    html += `<h3>${t('drill.classic')}</h3><ul class="mistakes">`;
-    for (const sit of STRATEGY.DRILL_CLASSICS) {
-      if (mineSet.has(sit)) continue;
-      html += item(sit, t('drill.classicNote'), 0, mine.length === 0);
-    }
-    html += '</ul>';
     el.drillBody.innerHTML = html;
-    for (const box of el.drillBody.querySelectorAll('input')) box.addEventListener('change', renderDrillStart);
-    renderDrillStart();
+    el.drillFoot.classList.toggle('hidden', !drillCustom);
+    for (const b of el.drillBody.querySelectorAll('[data-pick]')) {
+      b.addEventListener('click', () => {
+        if (b.dataset.pick === 'mine') startDrill(mine.map((m) => m.situation));
+        else if (b.dataset.pick === 'classic') startDrill([...STRATEGY.DRILL_CLASSICS]);
+        else openDrill(true);
+      });
+    }
+    if (drillCustom) {
+      for (const box of el.drillBody.querySelectorAll('input')) box.addEventListener('change', renderDrillStart);
+      renderDrillStart();
+    }
     el.drillView.scrollTop = 0;
     el.drillView.classList.remove('hidden');
   }
@@ -936,12 +980,24 @@
     el.drillStartBtn.disabled = n === 0;
   }
   function closeDrill() { el.drillView.classList.add('hidden'); }
-  function startDrill() {
-    const situations = drillPicked();
-    if (situations.length === 0) return;
-    drill = { situations, hands: 0, decisions: 0, correct: 0, current: null };
+  // 처음 한 번은 짧은 안내를 먼저 보여주고, "알겠어요"를 누르면 시작
+  let pendingDrill = null;
+  function startDrill(situations) {
+    if (!situations || situations.length === 0) return;
     closeDrill();
     closeStats();
+    if (!prefs.drillIntroSeen) { pendingDrill = situations; el.drillIntro.classList.remove('hidden'); return; }
+    beginDrill(situations);
+  }
+  function drillIntroOk() {
+    prefs.drillIntroSeen = true;
+    saveState();
+    el.drillIntro.classList.add('hidden');
+    const s = pendingDrill; pendingDrill = null;
+    if (s) beginDrill(s);
+  }
+  function beginDrill(situations) {
+    drill = { situations, hands: 0, decisions: 0, correct: 0, current: null };
     render();
     if (phase === 'betting') drillDeal();   // 판 중간이면 이 판이 끝난 뒤부터
   }
@@ -983,11 +1039,13 @@
   // 드릴 띠, 버튼 글자. render()에서 매번 부름
   function renderDrill() {
     el.drillBar.classList.toggle('hidden', !drill);
-    el.drillBtn.classList.toggle('hidden', !!drill || phase !== 'betting' || bankroll < rules.minBet);
+    const hideBtn = !!drill || phase !== 'betting' || bankroll < rules.minBet;
+    el.drillBtn.classList.toggle('hidden', hideBtn);
+    el.drillHint.classList.toggle('hidden', hideBtn);
     el.nextBtn.textContent = drill ? t('drill.next') : t('btn.nextHand');
     if (!drill) return;
     const score = drill.decisions ? t('drill.score', { hands: drill.hands, acc: Math.round((drill.correct / drill.decisions) * 100) }) : t('drill.scoreEmpty');
-    const sit = drill.current ? t('drill.bar', { sit: `<b>${situationText(drill.current)}</b>` }) : t('drill.barIdle');
+    const sit = drill.current ? t('drill.bar', { sit: `<b>${situationPlain(drill.current)}</b>` }) : t('drill.barIdle');
     el.drillText.innerHTML = `${sit}<br><small>${score}</small>`;
   }
 
@@ -1114,7 +1172,7 @@
     }
     el.statsBody.innerHTML = html;
     const drillFromStats = $('stats-drill-btn');
-    if (drillFromStats) drillFromStats.addEventListener('click', () => { closeStats(); openDrill(); });
+    if (drillFromStats) drillFromStats.addEventListener('click', () => { closeStats(); openDrill(false); });
     el.statsResetBtn.disabled = s.rounds === 0 && s.decisions === 0;
     el.statsExportBtn.disabled = el.statsResetBtn.disabled;
     el.statsView.classList.remove('hidden');
@@ -1222,7 +1280,7 @@
     renderSettings();
     if (!el.chartView.classList.contains('hidden')) openChart();
     if (!el.statsView.classList.contains('hidden')) openStats();
-    if (!el.drillView.classList.contains('hidden')) openDrill();
+    if (!el.drillView.classList.contains('hidden')) openDrill(drillCustom);
     if (!el.tourView.classList.contains('hidden')) renderTour();
   }
   function closeSettings() { el.settingsView.classList.add('hidden'); }
@@ -1389,9 +1447,15 @@
   el.insuranceBtn.addEventListener('click', () => afterInsurance(true));
   el.noInsuranceBtn.addEventListener('click', () => afterInsurance(false));
   el.nextBtn.addEventListener('click', nextRound);
-  el.drillBtn.addEventListener('click', openDrill);
+  el.drillBtn.addEventListener('click', () => openDrill(false));
   el.drillCloseBtn.addEventListener('click', closeDrill);
-  el.drillStartBtn.addEventListener('click', startDrill);
+  el.drillStartBtn.addEventListener('click', () => startDrill(drillPicked()));
+  el.drillIntroOk.addEventListener('click', drillIntroOk);
+  // 결과 상자의 "이 패 연습하기" 버튼 (상자 내용은 매번 새로 만들어지므로 상자에서 받음)
+  el.resultDetail.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-drill-sit]');
+    if (b) startDrill([b.dataset.drillSit]);
+  });
   el.drillExitBtn.addEventListener('click', exitDrill);
   el.coachBtn.addEventListener('click', toggleCoachMenu);
   for (const b of el.coachOptions) b.addEventListener('click', () => chooseCoachMode(b.dataset.mode));

@@ -9,7 +9,7 @@
   <title>Blackjack Practice</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <div id="app">
@@ -88,7 +88,8 @@
       </div>
       <button class="btn primary big" id="deal-btn" data-i18n="btn.deal">Deal</button>
       <button class="btn warning big hidden" id="refill-btn">Refill Bankroll ($500)</button>
-      <button class="btn secondary" id="drill-btn" data-i18n="btn.drill">Weak Spots Drill</button>
+      <button class="btn secondary" id="drill-btn" data-i18n="btn.drill">Practice Tough Hands</button>
+      <p class="panel-hint" id="drill-hint" data-i18n="btn.drillHint">Deals you only the hands you keep getting wrong, again and again. Not counted in your win/loss record.</p>
     </div>
 
     <!-- 플레이 단계 -->
@@ -123,15 +124,24 @@
   <div class="overlay hidden" id="drill-view">
     <div class="overlay-header">
       <div>
-        <h2 data-i18n="drill.title">Weak Spots Drill</h2>
-        <div class="overlay-sub" data-i18n="drill.sub">Only the hands you pick are dealt, over and over</div>
+        <h2 data-i18n="drill.title">Practice Tough Hands</h2>
+        <div class="overlay-sub" data-i18n="drill.sub">The same hard hands, dealt again and again, until the right move is automatic</div>
       </div>
       <button class="btn small secondary" id="drill-close-btn" data-i18n="btn.close">Close</button>
     </div>
-    <p class="overlay-note" data-i18n="drill.note">Bets and bankroll work as usual. Drill hands are not counted in your win/loss stats, but every decision is checked by the coach and counted toward your accuracy.</p>
+    <p class="overlay-note" data-i18n="drill.note">Pick what to practice. Your bet is placed automatically, and these hands do not count toward your wins and losses. Only whether you made the right move counts.</p>
     <div id="drill-body"></div>
-    <div class="drill-foot">
+    <div class="drill-foot hidden" id="drill-foot">
       <button class="btn primary big" id="drill-start-btn">Start</button>
+    </div>
+  </div>
+
+  <!-- 어려운 패 연습: 처음 시작할 때 한 번만 보여주는 안내 -->
+  <div class="tour hidden" id="drill-intro">
+    <div class="tour-card">
+      <h2 data-i18n="drill.introTitle">How practice works</h2>
+      <p data-i18n="drill.introText">Only the hands you picked will be dealt, one after another. Your bet is placed for you. Winning or losing does not count on your record here. Only whether you chose the right move counts. The yellow bar at the top shows what you are practicing. Tap Exit there to go back to normal play.</p>
+      <button class="btn primary wide" id="drill-intro-ok" data-i18n="drill.introOk">Got it, start</button>
     </div>
   </div>
 
@@ -222,8 +232,8 @@
       <div class="help-row" data-i18n="help.off"><b>Off</b> — The coach says nothing. Like a real casino.</div>
       <div class="help-row tip" data-i18n="help.tip">Still learning? Use <b>Hints</b>. Want to test yourself? Use <b>On</b>. This is the same as the <b>Coach</b> button at the top.</div>
     </div>
-    <h3 data-i18n="guide.drill.h">About this app: Weak Spots Drill</h3>
-    <p class="overlay-note" data-i18n="guide.drill.text">The Weak Spots Drill button (under Deal) deals only the hands you keep getting wrong, taken from your Stats, so you can repeat them until the right move is automatic. If you have no mistakes recorded yet, you can drill a set of classic tough spots instead. Tap Exit on the yellow bar to go back to normal play.</p>
+    <h3 data-i18n="guide.drill.h">About this app: Practice Tough Hands</h3>
+    <p class="overlay-note" data-i18n="guide.drill.text">The Practice Tough Hands button (under Deal) deals only hard hands, again and again, so the right move becomes automatic. You can practice the hands you personally keep getting wrong (from your Stats) or the 20 hands most players get wrong. Bets are automatic and these hands do not count toward your wins and losses. Tap Exit on the yellow bar to go back to normal play.</p>
     <button class="btn secondary" id="tour-replay-btn" style="margin-top: 10px" data-i18n="guide.tourAgain">Show the quick tour again</button>
   </div>
 
@@ -375,7 +385,7 @@
     </div>
     <button class="btn warning wide" id="start-over-btn" style="margin-top: 10px" data-i18n="set.startOver">Start Over (pick table again)</button>
     <p class="overlay-note" data-i18n="set.startOverNote">Opens the table setup again: pick the minimum and your money, and the bankroll restarts at that amount. You can also clear your record there.</p>
-    <div class="version">Version 24</div>
+    <div class="version">Version 25</div>
   </div>
 
   <!-- 기록과 통계 -->
@@ -402,10 +412,10 @@
   </div>
 
 </div>
-  <script src="game.js?v=24"></script>
-  <script src="strategy.js?v=24"></script>
-  <script src="stats.js?v=24"></script>
-  <script src="i18n.js?v=24"></script>
-  <script src="app.js?v=24"></script>
+  <script src="game.js?v=25"></script>
+  <script src="strategy.js?v=25"></script>
+  <script src="stats.js?v=25"></script>
+  <script src="i18n.js?v=25"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>

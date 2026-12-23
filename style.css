@@ -316,8 +316,10 @@ body {
   max-width: calc(100% - 24px);
   text-align: center;
   pointer-events: none;
+  z-index: 5;   /* 카드 위에 보이게 (권유 버튼이 카드에 가려지지 않게) */
   animation: deal-in 0.3s ease-out;
 }
+.result .nudge-line .btn { pointer-events: auto; }   /* 상자는 터치를 통과시키지만 이 버튼은 눌림 */
 .result-title { font-size: 26px; font-weight: 800; }
 .result-amount { font-size: 18px; margin-top: 4px; color: #ffd966; }
 .result-detail {
@@ -596,6 +598,18 @@ body.touring .topbar { position: relative; z-index: 26; pointer-events: none; }
 /* 드릴 중 테이블 위쪽 띠 */
 .drill-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 8px 2px; padding: 6px 6px 6px 12px; border-radius: 12px; background: rgba(255, 217, 102, 0.14); border: 1px solid rgba(255, 217, 102, 0.55); font-size: 13px; line-height: 1.3; }
 .drill-bar b { color: #ffd966; }
+/* 딜 아래 연습 버튼 밑 한 줄 설명 */
+.panel-hint { margin: -4px 6px 0; font-size: 12px; opacity: 0.7; text-align: center; line-height: 1.35; }
+/* 연습 고르기: 큰 선택 버튼 두 개 + "직접 고르기" 링크 */
+.pick { display: block; width: 100%; text-align: left; padding: 14px; margin-bottom: 10px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.3); color: #fff; cursor: pointer; }
+.pick.primary { border-color: #f9a825; background: rgba(249, 168, 37, 0.18); }
+.pick strong { display: block; font-size: 16px; }
+.pick small { display: block; font-size: 13px; opacity: 0.8; margin-top: 3px; line-height: 1.35; }
+.pick-link { display: block; margin: 4px auto 12px; background: none; border: none; color: #ffd966; text-decoration: underline; font-size: 14px; padding: 6px 0; cursor: pointer; }
+.mistakes small .orig { opacity: 0.75; }
+/* 결과 상자: 같은 패를 여러 번 틀렸을 때 연습 권유 */
+.result-detail .nudge-line { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin-top: 8px; color: #ffd966; }
+.result-detail .nudge-line .btn.small { padding: 7px 14px; }
 .drill-bar .btn.small { flex: 0 0 auto; padding: 6px 12px; }
 .mistakes small { display: block; opacity: 0.8; font-size: 12px; margin-top: 2px; }
 .empty-note { opacity: 0.75; font-size: 14px; margin: 6px 0 16px; }

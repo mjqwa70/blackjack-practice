@@ -772,7 +772,9 @@
     assertEqual(Stats.topMistakes(s).length, 1);
   });
   test('드릴 안내 글자가 두 언어에 다 있다', () => {
-    for (const k of ['drill.yourMistakes', 'drill.classic', 'drill.noMistakes', 'drill.start', 'drill.startEmpty', 'drill.fromStats', 'drill.bar', 'drill.score', 'drill.next']) {
+    for (const k of ['drill.yourMistakes', 'drill.classic', 'drill.noMistakes', 'drill.start', 'drill.startEmpty', 'drill.fromStats', 'drill.bar', 'drill.score', 'drill.next',
+      'drill.pickMine', 'drill.pickMineSub', 'drill.pickClassic', 'drill.pickClassicSub', 'drill.pickCustom',
+      'sitp.hard', 'sitp.soft', 'sitp.pair', 'sitp.pairOf', 'sitp.pairAces', 'sitp.insurance', 'sitp.evenMoney', 'result.nudge', 'result.nudgeBtn']) {
       assertEqual(typeof EN[k], 'string', k); assertEqual(typeof KO[k], 'string', k);
     }
   });
