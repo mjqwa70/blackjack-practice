@@ -1,4 +1,4 @@
-# 블랙잭 연습 앱
+# Ace Blackjack Trainer (블랙잭 연습 앱)
 
 실제 카지노 테이블과 비슷한 환경에서 블랙잭을 연습하는 웹앱입니다.
 설치할 것이 없고, 브라우저에서 `index.html`을 열면 바로 실행됩니다.
@@ -98,7 +98,7 @@ Finder에서 `index.html`을 두 번 클릭하면 브라우저에서 열립니�
 - `node build_www.js` → 웹 파일을 `www/`로 복사하고 `NATIVE_APP` 표시를 넣음. `npx cap sync` → `www/`를 `ios/`, `android/` 프로젝트 안으로 복사.
 - 한 번에: `npm run ios` (빌드 + 동기화 + Xcode 열기), `npm run android`.
 - 아이폰 시뮬레이터용 빌드(터미널): `cd ios/App && xcodebuild -scheme App -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 17' build`
-- 앱 ID `com.mjlee.blackjackpractice`, 앱 이름 "Blackjack Practice", 세로 화면만, 상태바 글자 흰색 (`ios/App/App/Info.plist`).
+- 앱 ID `com.mjlee.aceblackjack`, 앱 이름 "Ace Blackjack Trainer" (홈 화면 아이콘 밑 이름은 "Blackjack"). 저장 키(`blackjack-practice*`)와 웹 주소는 예전 이름 그대로 둠: 바꾸면 기록과 링크가 끊어짐, 세로 화면만, 상태바 글자 흰색 (`ios/App/App/Info.plist`).
 - **아이콘과 시작 화면**: 원본은 `assets/` (icon.svg = 스토어용 1024 정사각형, icon-foreground/background.svg = 안드로이드 적응형 아이콘, splash.svg = 2732 시작 화면). 바꾸려면 SVG를 고치고 `qlmanage -t -s 1024 -o . icon.svg`로 PNG를 만든 뒤(아이콘은 알파 채널 제거) `npx @capacitor/assets generate --ios --android --iconBackgroundColor '#0f6b3c' --splashBackgroundColor '#0b5d3a'`를 돌리면 iOS/Android의 모든 크기가 다시 만들어집니다.
 - `www/`, `node_modules/`, `ios/App/App/public/` 등 생성물은 git에 넣지 않습니다. 웹 앱을 고친 뒤 스토어 앱을 다시 내려면 `npm run sync` 후 Xcode/Android Studio에서 빌드해 올립니다.
 

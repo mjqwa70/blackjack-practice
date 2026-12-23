@@ -19,7 +19,7 @@ const I18N = (() => {
     // 영어: 진행 중에 만들어지는 글자만 (고정 글자는 index.html에 있음)
     // ------------------------------------------------------------------
     en: {
-      'app.title': 'Blackjack Practice',
+      'app.title': 'Ace Blackjack Trainer',
       'coach.on': 'Coach: On', 'coach.hint': 'Coach: Hints', 'coach.off': 'Coach: Off',
       'card.ace': 'Ace',
 
@@ -138,7 +138,7 @@ const I18N = (() => {
     // ------------------------------------------------------------------
     ko: {
       // ---- 진행 중 글자 ----
-      'app.title': '블랙잭 연습',
+      'app.title': 'Ace Blackjack Trainer',
       'coach.on': '코치: 켬', 'coach.hint': '코치: 힌트', 'coach.off': '코치: 끔',
       'card.ace': 'A',
 

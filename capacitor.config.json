@@ -1,6 +1,6 @@
 {
-  "appId": "com.mjlee.blackjackpractice",
-  "appName": "Blackjack Practice",
+  "appId": "com.mjlee.aceblackjack",
+  "appName": "Ace Blackjack Trainer",
   "webDir": "www",
   "backgroundColor": "#0b5d3a",
   "ios": {

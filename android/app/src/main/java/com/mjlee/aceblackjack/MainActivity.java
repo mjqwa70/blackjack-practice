@@ -1,4 +1,4 @@
-package com.mjlee.blackjackpractice;
+package com.mjlee.aceblackjack;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">Blackjack</string>
-    <string name="title_activity_main">Blackjack Practice</string>
-    <string name="package_name">com.mjlee.blackjackpractice</string>
-    <string name="custom_url_scheme">com.mjlee.blackjackpractice</string>
+    <string name="title_activity_main">Ace Blackjack Trainer</string>
+    <string name="package_name">com.mjlee.aceblackjack</string>
+    <string name="custom_url_scheme">com.mjlee.aceblackjack</string>
 </resources>
