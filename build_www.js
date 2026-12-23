@@ -3,7 +3,7 @@
 // www/는 생성물이라 git에 넣지 않습니다. 바꾼 뒤에는 `npx cap sync`로 iOS/Android 프로젝트에 복사됩니다.
 const fs = require('fs'), path = require('path');
 const SRC = __dirname, OUT = path.join(__dirname, 'www');
-const FILES = ['index.html', 'style.css', 'game.js', 'strategy.js', 'stats.js', 'i18n.js', 'app.js', 'icon.svg', 'apple-touch-icon.png'];
+const FILES = ['index.html', 'style.css', 'game.js', 'strategy.js', 'stats.js', 'i18n.js', 'app.js', 'icon.svg', 'apple-touch-icon.png', 'privacy.html'];
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT);

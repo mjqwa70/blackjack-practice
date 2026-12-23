@@ -151,6 +151,7 @@ __rig('8♠','6♦','8♥','K♣')   // 플레이어 8, 딜러 6, 플레이어 8
 | `tests.html`, `tests.js` | 규칙 계산, 기본 전략, 통계 테스트 (브라우저용) |
 | `run_tests.js` | 같은 테스트를 터미널에서 돌리는 실행기 (`node run_tests.js`) |
 | `icon.svg`, `apple-touch-icon.png` | 북마크/홈 화면 아이콘 (초록 바탕, 카드) |
+| `privacy.html` | 개인정보 처리방침 (영어·한국어). 스토어 등록에 적는 주소: https://mjqwa70.github.io/blackjack-practice/privacy.html. 설정 맨 아래 링크로도 열림 |
 | `package.json`, `capacitor.config.json`, `build_www.js` | 스토어 앱(Capacitor) 설정과 `www/` 만들기 스크립트 |
 | `ios/`, `android/` | Capacitor가 만든 아이폰 / 안드로이드 프로젝트 (Xcode / Android Studio로 염) |
 
@@ -162,4 +163,4 @@ __rig('8♠','6♦','8♥','K♣')   // 플레이어 8, 딜러 6, 플레이어 8
 - [x] 5단계: 설정 화면 (규칙·속도·합계 표시·코치 모드 저장), 서렌더
 - [x] 6단계: 실제 테이블 안내 화면 (손 신호, 예절, 영어 표현, 용어)
 - [x] 7단계: 디자인 다듬기, 휴대폰 화면 확인, 봇, 다국어, 드릴, 첫 실행 테이블 고르기
-- [ ] 스토어 출시: Capacitor 틀(완료) → 아이콘·시작 화면(완료) → 개인정보 처리방침 → 스토어 설명문 → 빌드 올리기 → 심사
+- [ ] 스토어 출시: Capacitor 틀(완료) → 아이콘·시작 화면(완료) → 개인정보 처리방침(완료, `privacy.html`) → 스토어 설명문 → 빌드 올리기 → 심사
