@@ -1520,7 +1520,7 @@
     return m ? Number(m[1]) : null;
   }
   async function checkForUpdate() {
-    if (location.protocol === 'file:') return;
+    if (location.protocol === 'file:' || window.NATIVE_APP) return;   // 스토어 앱은 앱 스토어가 업데이트함
     const mine = currentVersion();
     if (!mine) return;
     try {

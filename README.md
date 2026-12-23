@@ -92,6 +92,15 @@ Finder에서 `index.html`을 두 번 클릭하면 브라우저에서 열립니�
 - 새 버전이 있으면 헤더 아래에 노란 줄 "A new version is ready — tap to update"가 뜹니다. 누르면 새 버전으로 다시 열립니다.
 - 아이폰 홈 화면 앱이 옛 화면을 붙들고 있어도 이 줄이 떠서 바로 갱신할 수 있습니다. 설정(⚙) 맨 아래 Version 숫자로 확인합니다.
 
+## 스토어 앱 (Capacitor로 감싸기)
+앱 스토어 / Google Play용 앱은 같은 웹 파일을 Capacitor라는 틀로 감싼 것입니다. 웹 주소 버전과 코드는 하나이고, 스토어 앱에서만 `window.NATIVE_APP`이 켜져서 웹 전용 기능(새 버전 노란 줄)이 꺼집니다.
+- 준비물: Node.js, Xcode(아이폰), Android Studio(안드로이드). 처음 한 번 `npm install`.
+- `node build_www.js` → 웹 파일을 `www/`로 복사하고 `NATIVE_APP` 표시를 넣음. `npx cap sync` → `www/`를 `ios/`, `android/` 프로젝트 안으로 복사.
+- 한 번에: `npm run ios` (빌드 + 동기화 + Xcode 열기), `npm run android`.
+- 아이폰 시뮬레이터용 빌드(터미널): `cd ios/App && xcodebuild -scheme App -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 17' build`
+- 앱 ID `com.mjlee.blackjackpractice`, 앱 이름 "Blackjack Practice", 세로 화면만, 상태바 글자 흰색 (`ios/App/App/Info.plist`).
+- `www/`, `node_modules/`, `ios/App/App/public/` 등 생성물은 git에 넣지 않습니다. 웹 앱을 고친 뒤 스토어 앱을 다시 내려면 `npm run sync` 후 Xcode/Android Studio에서 빌드해 올립니다.
+
 ## 처음 열 때: 테이블 고르기 → 안내 (투어)
 - 처음 열면 먼저 **테이블 미니멈**($15/$25/$50/$100/$200/$500/$1,000 또는 직접 입력)과 **가져갈 돈**($500~$20,000 또는 직접 입력)을 고릅니다. 기본값은 $15 / $500. "자리에 앉기"를 누르면 그 값이 설정의 최소 베팅·시작 자금에 저장되고, 최대 베팅은 미니멈의 100배 밑으로 내려가지 않게 맞춰집니다(예: $50 테이블 → 최대 $5,000). 나중에는 설정 ⚙에서 바꿉니다.
 - 그다음 6장짜리 짧은 안내가 나옵니다: 환영 + Chart / Stats / Coach / ? / ⚙ 버튼 설명. 설명 중인 버튼이 노란 테두리로 빛납니다. 안내도 선택한 언어로 나옵니다.
@@ -141,6 +150,8 @@ __rig('8♠','6♦','8♥','K♣')   // 플레이어 8, 딜러 6, 플레이어 8
 | `tests.html`, `tests.js` | 규칙 계산, 기본 전략, 통계 테스트 (브라우저용) |
 | `run_tests.js` | 같은 테스트를 터미널에서 돌리는 실행기 (`node run_tests.js`) |
 | `icon.svg`, `apple-touch-icon.png` | 북마크/홈 화면 아이콘 (초록 바탕, 카드) |
+| `package.json`, `capacitor.config.json`, `build_www.js` | 스토어 앱(Capacitor) 설정과 `www/` 만들기 스크립트 |
+| `ios/`, `android/` | Capacitor가 만든 아이폰 / 안드로이드 프로젝트 (Xcode / Android Studio로 염) |
 
 ## 진행 상황
 - [x] 1단계: 기본 게임 (베팅, 카드 분배, 히트/스탠드, 딜러 진행, 승패 판정, 잔고)
@@ -149,4 +160,5 @@ __rig('8♠','6♦','8♥','K♣')   // 플레이어 8, 딜러 6, 플레이어 8
 - [x] 4단계: 기록과 통계 (Stats 화면, 전략 정확도, 자주 틀리는 상황, 초기화)
 - [x] 5단계: 설정 화면 (규칙·속도·합계 표시·코치 모드 저장), 서렌더
 - [x] 6단계: 실제 테이블 안내 화면 (손 신호, 예절, 영어 표현, 용어)
-- [ ] 7단계: 디자인 다듬기, 휴대폰 화면 확인
+- [x] 7단계: 디자인 다듬기, 휴대폰 화면 확인, 봇, 다국어, 드릴, 첫 실행 테이블 고르기
+- [ ] 스토어 출시: Capacitor 틀(완료) → 아이콘·시작 화면 → 개인정보 처리방침 → 스토어 설명문 → 빌드 올리기 → 심사

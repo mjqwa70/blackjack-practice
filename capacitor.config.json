@@ -1,0 +1,13 @@
+{
+  "appId": "com.mjlee.blackjackpractice",
+  "appName": "Blackjack Practice",
+  "webDir": "www",
+  "backgroundColor": "#0b5d3a",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0b5d3a"
+  },
+  "android": {
+    "backgroundColor": "#0b5d3a"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "blackjack-practice",
+  "version": "1.0.0",
+  "description": "블랙잭 연습 웹앱. 스토어 앱은 Capacitor로 감쌈 (www/ → ios/, android/)",
+  "scripts": {
+    "test": "node run_tests.js",
+    "build": "node build_www.js",
+    "sync": "node build_www.js && npx cap sync",
+    "ios": "node build_www.js && npx cap sync ios && npx cap open ios",
+    "android": "node build_www.js && npx cap sync android && npx cap open android"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mjqwa70/blackjack-practice.git"
+  },
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mjqwa70/blackjack-practice/issues"
+  },
+  "homepage": "https://github.com/mjqwa70/blackjack-practice#readme",
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  },
+  "private": true
+}
