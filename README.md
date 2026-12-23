@@ -99,6 +99,7 @@ Finder에서 `index.html`을 두 번 클릭하면 브라우저에서 열립니�
 - 한 번에: `npm run ios` (빌드 + 동기화 + Xcode 열기), `npm run android`.
 - 아이폰 시뮬레이터용 빌드(터미널): `cd ios/App && xcodebuild -scheme App -sdk iphonesimulator -destination 'platform=iOS Simulator,name=iPhone 17' build`
 - 앱 ID `com.mjlee.blackjackpractice`, 앱 이름 "Blackjack Practice", 세로 화면만, 상태바 글자 흰색 (`ios/App/App/Info.plist`).
+- **아이콘과 시작 화면**: 원본은 `assets/` (icon.svg = 스토어용 1024 정사각형, icon-foreground/background.svg = 안드로이드 적응형 아이콘, splash.svg = 2732 시작 화면). 바꾸려면 SVG를 고치고 `qlmanage -t -s 1024 -o . icon.svg`로 PNG를 만든 뒤(아이콘은 알파 채널 제거) `npx @capacitor/assets generate --ios --android --iconBackgroundColor '#0f6b3c' --splashBackgroundColor '#0b5d3a'`를 돌리면 iOS/Android의 모든 크기가 다시 만들어집니다.
 - `www/`, `node_modules/`, `ios/App/App/public/` 등 생성물은 git에 넣지 않습니다. 웹 앱을 고친 뒤 스토어 앱을 다시 내려면 `npm run sync` 후 Xcode/Android Studio에서 빌드해 올립니다.
 
 ## 처음 열 때: 테이블 고르기 → 안내 (투어)
@@ -161,4 +162,4 @@ __rig('8♠','6♦','8♥','K♣')   // 플레이어 8, 딜러 6, 플레이어 8
 - [x] 5단계: 설정 화면 (규칙·속도·합계 표시·코치 모드 저장), 서렌더
 - [x] 6단계: 실제 테이블 안내 화면 (손 신호, 예절, 영어 표현, 용어)
 - [x] 7단계: 디자인 다듬기, 휴대폰 화면 확인, 봇, 다국어, 드릴, 첫 실행 테이블 고르기
-- [ ] 스토어 출시: Capacitor 틀(완료) → 아이콘·시작 화면 → 개인정보 처리방침 → 스토어 설명문 → 빌드 올리기 → 심사
+- [ ] 스토어 출시: Capacitor 틀(완료) → 아이콘·시작 화면(완료) → 개인정보 처리방침 → 스토어 설명문 → 빌드 올리기 → 심사
